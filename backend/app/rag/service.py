@@ -45,5 +45,5 @@ class RAGService:
             diversify=diversify,
         )
         context = await build_context(question, points)
-        answer = await self.answer_generator.generate(question, context)
+        answer = await self.answer_generator.generate(question, context, language or "en")
         return RAGResponse(answer=answer, grounded=context.evidence_found, citations=context.citations)
