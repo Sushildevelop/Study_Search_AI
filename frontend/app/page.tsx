@@ -1,1 +1,2 @@
-export default function HomePage(){return <main className="min-h-screen bg-slate-950 text-white"><section className="mx-auto flex min-h-screen max-w-6xl items-center px-6 py-20"><div className="max-w-3xl"><p className="mb-4 text-sm font-semibold uppercase tracking-[0.25em] text-cyan-300">StudySearch AI</p><h1 className="text-5xl font-semibold tracking-tight sm:text-7xl">Learn from NCERT with grounded AI.</h1><p className="mt-6 text-lg leading-8 text-slate-300">A bilingual learning companion for trusted answers, visual explanations, and focused study.</p></div></section></main>}
+import { MarketingShell } from "@/components/marketing-shell";
+export default function HomePage(){ return <MarketingShell/>; }
