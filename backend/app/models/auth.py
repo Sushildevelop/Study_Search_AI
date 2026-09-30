@@ -105,3 +105,17 @@ class PasswordResetToken(Document):
     class Settings:
         name = "password_reset_tokens"
         indexes = ["user_id", "token_hash", "expires_at"]
+
+
+class AuditLog(Document):
+    actor_user_id: str | None = None
+    action: str
+    target_type: str | None = None
+    target_id: str | None = None
+    metadata: dict = Field(default_factory=dict)
+    ip_address: str | None = None
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+
+    class Settings:
+        name = "audit_logs"
+        indexes = ["actor_user_id", "action", "target_id", "created_at"]
