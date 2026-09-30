@@ -56,8 +56,13 @@ class AgenticRAGOrchestrator:
             state.citations = result.citations
             state.answer = result.answer
             if result.grounded:
-                state.stop_reason = "evidence_found"
-                break
-            state.stop_reason = "insufficient_evidence"
+                grade = await self.llm.grade_evidence(query, "\n\n".join(c.content for c in result.citations))
+                state.evidence_score = float(grade.get("score", 0.0) or 0.0)
+                if bool(grade.get("sufficient", False)) and state.evidence_score >= 0.6:
+                    state.stop_reason = "grounding_verified"
+                    break
+                state.stop_reason = "grounding_failed"
+            else:
+                state.stop_reason = "insufficient_evidence"
 
         return state
