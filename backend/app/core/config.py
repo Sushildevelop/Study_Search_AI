@@ -1,5 +1,6 @@
 from functools import lru_cache
-from pydantic import Field
+import secrets
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
@@ -20,20 +21,32 @@ class Settings(BaseSettings):
     youtube_timeout_seconds: float = 10.0
     youtube_cache_ttl_seconds: int = 900
     youtube_rate_limit_per_minute: int = 10
-    jwt_secret: str = Field(default="change-this-secret-in-production")
-    jwt_access_expire_minutes: int = 15
-    jwt_refresh_expire_days: int = 30
+    jwt_secret: str = Field(default="")
+    jwt_access_expire_minutes: int = Field(default=15, ge=5, le=60)
+    jwt_refresh_expire_days: int = Field(default=30, ge=1, le=90)
     daily_ai_question_limit: int = Field(default=50, ge=0)
-    max_upload_size_mb: int = 100
+    max_upload_size_mb: int = Field(default=100, ge=1, le=500)
     document_storage_path: str = "./data/documents"
     cors_origins: str = "http://localhost:3000"
+    api_rate_limit_per_minute: int = Field(default=120, ge=1)
+    auth_rate_limit_per_minute: int = Field(default=10, ge=1)
+    rate_limit_fail_open: bool = False
     rag_top_k: int = 8
     rag_score_threshold: float = 0.35
     rag_max_context_chunks: int = 8
     rag_max_iterations: int = 2
     rag_grounding_threshold: float = 0.6
     default_language: str = "auto"
-    supported_languages: str = "en,hi,hinglish"
+    supported_languages: str = "auto,en,hi,hinglish"
+
+    @field_validator("jwt_secret")
+    @classmethod
+    def validate_jwt_secret(cls, value: str) -> str:
+        if not value:
+            value = secrets.token_urlsafe(48)
+        if len(value) < 32:
+            raise ValueError("JWT_SECRET must be at least 32 characters")
+        return value
 
 @lru_cache(maxsize=1)
 def get_settings() -> Settings:
