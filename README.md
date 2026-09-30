@@ -274,3 +274,20 @@ Implemented authenticated educational video discovery:
 - YouTube recommendations do not consume the 50/day AI chat quota
 
 The recommendation service is intentionally separate from NCERT RAG: NCERT remains the authoritative source for factual tutoring, while YouTube provides supplemental educational media.
+
+
+## Phase 14 — Animation Specification + Renderer
+
+Implemented a safe animation pipeline for educational visualizations:
+- POST /api/v1/animations/specifications
+- Typed animation specification with bounded canvas, duration, scene and element limits
+- Supported animation types: flow, timeline, diagram, graph, process, comparison, labelled_object
+- Renderer-safe primitives only: text, circle, rectangle, arrow, line, label, group
+- Globally unique element IDs and validated scene timeline
+- OpenAI-backed specification generation with untrusted source-content boundaries
+- Strict Pydantic validation before rendering
+- Renderer-neutral `scene-v1` payload for the future frontend renderer
+- No arbitrary JavaScript, HTML, CSS, SVG, URLs, external assets, or executable model output
+- Unit tests for valid rendering, duplicate IDs, and timeline overflow
+
+The backend intentionally produces a deterministic scene specification rather than executing model-generated code. Frontend visual rendering will consume the `scene-v1` contract in the frontend phases.
