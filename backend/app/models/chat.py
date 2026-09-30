@@ -2,7 +2,7 @@ from datetime import datetime
 from enum import Enum
 
 from beanie import Document, PydanticObjectId
-from pydantic import Field
+from pydantic import Field\n\nfrom app.core.language import SupportedLanguage
 
 
 class ChatSessionStatus(str, Enum):
@@ -24,7 +24,7 @@ class MessageStatus(str, Enum):
 class ChatSession(Document):
     user_id: str
     title: str = "New chat"
-    language: str = "en"
+    language: SupportedLanguage = SupportedLanguage.ENGLISH
     class_level: int | None = Field(default=None, ge=1, le=12)
     subject: str | None = None
     book_id: PydanticObjectId | None = None
@@ -46,7 +46,7 @@ class ChatMessage(Document):
     content: str
     status: MessageStatus = MessageStatus.COMPLETED
     sequence: int = Field(ge=0)
-    citations: list[dict] = Field(default_factory=list)
+    language: SupportedLanguage = SupportedLanguage.ENGLISH\n    citations: list[dict] = Field(default_factory=list)
     grounded: bool = False
     model_name: str | None = None
     retrieval_count: int = 0
