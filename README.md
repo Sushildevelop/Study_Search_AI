@@ -68,6 +68,29 @@ The readiness endpoint reports MongoDB, Redis, and Qdrant independently and retu
 - Admin and staff operational dashboards
 - Security, observability, testing, and 20,000+ user scalability planning
 
+## Phase 3 — Authentication and RBAC
+Implemented on `feature/phase-3-auth-rbac`:
+- CUSTOMER self-registration; STAFF/ADMIN are not selectable during public registration
+- Argon2 password hashing
+- Short-lived JWT access tokens
+- HttpOnly refresh-token cookie
+- Database-backed refresh-token sessions
+- Refresh-token rotation
+- Refresh-token reuse detection with token-family/session revocation
+- Logout and persistent user-session tracking
+- Current-user lookup from the database on every authenticated request
+- CUSTOMER, STAFF, and ADMIN role guards
+- Permission matrix foundation for future fine-grained authorization
+- Protected `/users/me`, `/staff/access-check`, and `/admin/access-check` routes
+- Security primitive tests for password hashing and JWT claims
+
+### Phase 3 security notes
+- Frontend-provided role values are never trusted.
+- Access-token role claims are informational; authorization uses the current database user role.
+- Refresh tokens are not returned in JSON and are stored in an HttpOnly cookie.
+- Email verification/password-reset models are registered, but delivery workflows require a mail-provider abstraction before being marked production-complete.
+- MFA is intentionally deferred to the security-hardening phase.
+
 ## Status
 
 Features are only marked complete after implementation and verification. Phase 2 code is currently on the feature branch and has not yet been merged into `main`.
