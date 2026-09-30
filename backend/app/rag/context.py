@@ -1,3 +1,5 @@
+from beanie import PydanticObjectId
+
 from app.models.ncert import NCERTChunk
 from app.rag.schemas import RetrievalCitation, RetrievalContext
 
@@ -14,10 +16,11 @@ async def build_context(query: str, points, *, expand_parents: bool = True) -> R
     }
     parents = {}
     if expand_parents and parent_ids:
+        valid_ids = [PydanticObjectId(value) for value in parent_ids if PydanticObjectId.is_valid(value)]
         parent_docs = await NCERTChunk.find(
-            {"chunk_id": {"$in": list(parent_ids)}}
+            {"_id": {"$in": valid_ids}}
         ).to_list()
-        parents = {doc.chunk_id: doc for doc in parent_docs}
+        parents = {str(doc.id): doc for doc in parent_docs}
 
     for point in raw:
         payload = point.payload or {}
