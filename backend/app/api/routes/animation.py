@@ -8,6 +8,6 @@ router=APIRouter(prefix="/animations",tags=["animations"])
 async def generate_animation(data:AnimationGenerateRequest,current_user=Depends(current_user)):
     del current_user
     try:
-        spec,payload=await AnimationService().generate(topic=data.topic,learning_objective=data.learning_objective,language=data.language,animation_type=data.animation_type.value,duration_seconds=data.duration_seconds)
+        spec,payload=await AnimationService().generate(topic=data.topic,learning_objective=data.learning_objective,language=data.language,animation_type=data.animation_type.value,duration_seconds=data.duration_seconds,source_content=data.source_content)
         return AnimationGenerateResponse(specification=spec,renderer_payload=payload)
     except AnimationGenerationError as exc: raise HTTPException(502,"Unable to generate a valid animation specification") from exc
