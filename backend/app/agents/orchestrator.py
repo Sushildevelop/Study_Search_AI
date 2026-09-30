@@ -44,13 +44,14 @@ class AgenticRAGOrchestrator:
         state.rewritten_query = await self.llm.rewrite(state.normalized_question)
         query = state.rewritten_query or state.normalized_question
 
+        retrieval_language = state.language if state.language in {"en", "hi"} else None
         for attempt in range(state.max_retrieval_attempts):
             state.retrieval_attempts = attempt + 1
             result = await self.rag.answer(
                 query,
                 class_level=class_level,
                 subject=subject,
-                language=state.language,
+                language=retrieval_language,
                 book_id=book_id,
                 chapter_id=chapter_id,
                 limit=8 + attempt * 4,
