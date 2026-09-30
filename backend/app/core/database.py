@@ -15,7 +15,7 @@ _client: AsyncIOMotorClient | None = None
 async def connect_mongodb() -> AsyncIOMotorClient:
     global _client
     if _client is None:
-        _client = AsyncIOMotorClient(settings.mongodb_uri, serverSelectionTimeoutMS=5000)
+        _client = AsyncIOMotorClient(\n            settings.mongodb_uri,\n            serverSelectionTimeoutMS=5000,\n            minPoolSize=settings.mongodb_min_pool_size,\n            maxPoolSize=settings.mongodb_max_pool_size,\n            waitQueueTimeoutMS=settings.mongodb_wait_queue_timeout_ms,\n            retryWrites=True,\n            retryReads=True,\n        )
     await _client.admin.command("ping")
     await init_beanie(
         database=_client[settings.mongodb_database],

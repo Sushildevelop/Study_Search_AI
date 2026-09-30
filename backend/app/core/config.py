@@ -31,6 +31,12 @@ class Settings(BaseSettings):
     api_rate_limit_per_minute: int = Field(default=120, ge=1)
     auth_rate_limit_per_minute: int = Field(default=10, ge=1)
     rate_limit_fail_open: bool = False
+    mongodb_min_pool_size: int = Field(default=10, ge=1, le=100)
+    mongodb_max_pool_size: int = Field(default=100, ge=10, le=500)
+    mongodb_wait_queue_timeout_ms: int = Field(default=5000, ge=100, le=30000)
+    redis_max_connections: int = Field(default=200, ge=10, le=1000)
+    qdrant_timeout_seconds: float = Field(default=10.0, ge=1.0, le=60.0)
+    backend_workers: int = Field(default=4, ge=1, le=32)
     rag_top_k: int = 8
     rag_score_threshold: float = 0.35
     rag_max_context_chunks: int = 8

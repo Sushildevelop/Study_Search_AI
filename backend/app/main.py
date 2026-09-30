@@ -19,6 +19,7 @@ from app.core.config import settings
 from app.core.rate_limit import enforce_rate_limit
 from app.core.database import close_mongodb
 from app.core.qdrant import close_qdrant
+from app.core.openai import close_openai_client
 from app.core.redis import close_redis
 
 
@@ -26,6 +27,7 @@ from app.core.redis import close_redis
 async def lifespan(app: FastAPI):
     yield
     await close_qdrant()
+    await close_openai_client()
     await close_redis()
     await close_mongodb()
 
