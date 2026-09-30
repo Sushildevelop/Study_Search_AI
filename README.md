@@ -107,3 +107,15 @@ Phase 4 intentionally does not expose unrestricted staff role management. STAFF 
 ## Status
 
 Features are only marked complete after implementation and verification. Phase 2 code is currently on the feature branch and has not yet been merged into `main`.
+
+
+## Phase 5 — NCERT Knowledge Base
+
+Implemented foundation for the NCERT knowledge hierarchy:
+- NCERTBook with class, subject, language, source, edition, version and active/current-version state
+- NCERTChapter and NCERTSection hierarchy
+- NCERTDocument with content hash, version and ingestion state
+- NCERTChunk with parent/child relationships, page, heading, sequence and retrieval metadata
+- IngestionJob progress/status tracking
+- Admin book listing, filtering, creation and update APIs
+- Active/current-version filtering for retrieval-facing book discovery
