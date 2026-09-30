@@ -1,5 +1,6 @@
 from app.agents.llm import AgentLLM
 from app.agents.state import AgentState
+from app.core.language import normalize_language
 from app.rag.service import RAGService
 
 
@@ -24,16 +25,18 @@ class AgenticRAGOrchestrator:
         book_id: str | None = None,
         chapter_id: str | None = None,
     ):
+        requested_language = normalize_language(language)
         state = AgentState(
             question=question,
             class_level=class_level,
             subject=subject,
-            language=language or "en",
+            language=requested_language.value,
             max_retrieval_attempts=self.max_iterations,
         )
 
         classification = await self.llm.classify(question)
-        state.language = classification.get("language", state.language)
+        detected_language = normalize_language(classification.get("language"))
+        state.language = requested_language.value if language else detected_language.value
         state.intent = classification.get("intent", "unknown")
         state.normalized_question = classification.get("normalized_question", question)
 
@@ -46,7 +49,7 @@ class AgenticRAGOrchestrator:
                 query,
                 class_level=class_level,
                 subject=subject,
-                language=language,
+                language=state.language,
                 book_id=book_id,
                 chapter_id=chapter_id,
                 limit=8 + attempt * 4,
