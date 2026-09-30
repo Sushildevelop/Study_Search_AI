@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from app.core.permissions import require_permission
 from app.ingestion.file_validation import validate_file_metadata
 from app.models.auth import User
+from app.ingestion.storage import save_document
 from app.models.ncert import IngestionJob, IngestionStatus, NCERTBook, NCERTDocument
 
 router = APIRouter(prefix="/admin/ncert/ingestion", tags=["Admin - NCERT Ingestion"])
@@ -37,7 +38,7 @@ async def create_ingestion_job(
     document = NCERTDocument(
         book_id=book.id,
         filename=file.filename or "document.pdf",
-        source_path=f"pending/{content_hash}.pdf",
+        source_path=save_document(content, content_hash),
         mime_type=file.content_type or "application/pdf",
         content_hash=content_hash,
         document_version=book.version,
