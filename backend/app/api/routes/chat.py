@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.api.dependencies import current_user
 from app.models.chat import ChatMessage, ChatSession
-from app.core.language import SupportedLanguage
+from app.core.language import DEFAULT_LANGUAGE, SUPPORTED_LANGUAGES, SupportedLanguage
 from app.schemas.chat import (
     ChatHistoryResponse, ChatMessageRequest, ChatMessageResponse, ChatSessionCreate,
     ChatSessionResponse, ChatSessionUpdate, CitationResponse, FeedbackRequest, SupportedLanguagesResponse,
@@ -30,7 +30,7 @@ def message_response(item: ChatMessage) -> ChatMessageResponse:
 
 @router.get("/languages", response_model=SupportedLanguagesResponse)
 async def supported_languages():
-    return SupportedLanguagesResponse(languages=list(SupportedLanguage), default=SupportedLanguage.AUTO)
+    return SupportedLanguagesResponse(languages=list(SUPPORTED_LANGUAGES), default=DEFAULT_LANGUAGE)
 
 
 @router.post("/sessions", response_model=ChatSessionResponse)
