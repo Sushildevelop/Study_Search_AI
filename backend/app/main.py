@@ -12,6 +12,7 @@ from app.api.routes.ncert import router as ncert_router
 from app.api.routes.ncert_ingestion import router as ncert_ingestion_router
 from app.api.routes.staff import router as staff_router
 from app.api.routes.usage import router as usage_router
+from app.api.routes.youtube import router as youtube_router
 from app.core.config import settings
 from app.core.database import close_mongodb
 from app.core.qdrant import close_qdrant
@@ -44,6 +45,7 @@ def create_app() -> FastAPI:
     app.include_router(staff_router, prefix="/api/v1")
     app.include_router(chat_router, prefix="/api/v1")
     app.include_router(usage_router, prefix="/api/v1")
+    app.include_router(youtube_router, prefix="/api/v1")
     return app
 
 
