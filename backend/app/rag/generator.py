@@ -1,4 +1,5 @@
 from openai import AsyncOpenAI
+from app.core.openai import get_openai_client
 
 from app.core.config import settings
 from app.rag.prompts import TUTOR_SYSTEM_PROMPT
@@ -8,7 +9,7 @@ from app.core.language import normalize_language
 
 class GroundedAnswerGenerator:
     def __init__(self, client: AsyncOpenAI | None = None) -> None:
-        self.client = client or AsyncOpenAI(api_key=settings.openai_api_key)
+        self.client = client or get_openai_client()
 
     async def generate(self, question: str, context: RetrievalContext, language: str = "en") -> str:
         if not context.evidence_found:
