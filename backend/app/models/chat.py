@@ -26,7 +26,7 @@ class MessageStatus(str, Enum):
 class ChatSession(Document):
     user_id: str
     title: str = "New chat"
-    language: SupportedLanguage = SupportedLanguage.ENGLISH
+    language: SupportedLanguage = SupportedLanguage.AUTO
     class_level: int | None = Field(default=None, ge=1, le=12)
     subject: str | None = None
     book_id: PydanticObjectId | None = None
