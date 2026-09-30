@@ -6,6 +6,7 @@ from beanie import PydanticObjectId
 
 from app.ingestion.pipeline import prepare_document
 from app.models.ncert import ChunkType, IngestionJob, IngestionStatus, NCERTBook, NCERTChunk, NCERTDocument
+from app.embeddings.indexer import index_document_chunks
 
 
 async def process_ingestion_job(job_id: str) -> None:
@@ -67,6 +68,8 @@ async def process_ingestion_job(job_id: str) -> None:
         if records:
             await NCERTChunk.insert_many(records)
 
+        embedded_count = await index_document_chunks(str(document.id))
+
         document.page_count = prepared.page_count
         document.ingestion_status = IngestionStatus.COMPLETED
         document.updated_at = datetime.now(timezone.utc)
@@ -76,6 +79,7 @@ async def process_ingestion_job(job_id: str) -> None:
         job.progress_percent = 100
         job.pages_processed = prepared.page_count
         job.chunks_created = len(records)
+        job.chunks_embedded = embedded_count
         job.updated_at = datetime.now(timezone.utc)
         job.completed_at = datetime.now(timezone.utc)
         await job.save()
