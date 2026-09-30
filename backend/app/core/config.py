@@ -36,7 +36,6 @@ class Settings(BaseSettings):
     mongodb_wait_queue_timeout_ms: int = Field(default=5000, ge=100, le=30000)
     redis_max_connections: int = Field(default=200, ge=10, le=1000)
     qdrant_timeout_seconds: float = Field(default=10.0, ge=1.0, le=60.0)
-    qdrant_max_retries: int = Field(default=2, ge=0, le=5)
     backend_workers: int = Field(default=4, ge=1, le=32)
     rag_top_k: int = 8
     rag_score_threshold: float = 0.35
