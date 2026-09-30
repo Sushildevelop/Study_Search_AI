@@ -5,8 +5,8 @@ from beanie import PydanticObjectId
 
 from app.agents.orchestrator import AgenticRAGOrchestrator
 from app.core.config import settings
-from app.models.chat import ChatMessage, ChatMessageRole, ChatSession, MessageFeedback, MessageFeedbackValue, MessageStatus
-from app.schemas.usage import UsageStatusResponse
+from app.models.auth import User
+from app.models.chat import ChatMessage, ChatMessageRole, ChatSession, MessageFeedback, MessageStatus
 from app.services.usage import UsageService
 
 
@@ -17,11 +17,8 @@ class ChatService:
 
     async def create_session(self, user_id: str, data):
         session = ChatSession(
-            user_id=user_id,
-            title=(data.title or "New chat").strip() or "New chat",
-            language=data.language,
-            class_level=data.class_level,
-            subject=data.subject,
+            user_id=user_id, title=(data.title or "New chat").strip() or "New chat",
+            language=data.language, class_level=data.class_level, subject=data.subject,
             book_id=PydanticObjectId(data.book_id) if data.book_id else None,
             chapter_id=PydanticObjectId(data.chapter_id) if data.chapter_id else None,
         )
@@ -31,10 +28,10 @@ class ChatService:
     async def get_session(self, user_id: str, session_id: str):
         return await ChatSession.find_one(ChatSession.id == PydanticObjectId(session_id), ChatSession.user_id == user_id)
 
-    async def send_message(self, user_id: str, session: ChatSession, content: str, language: str | None = None):
-        usage_id, quota = await self.usage_service.reserve(UserProxy(user_id), session_id=str(session.id))
+    async def send_message(self, user: User, session: ChatSession, content: str, language: str | None = None):
+        usage_id, quota = await self.usage_service.reserve(user, session_id=str(session.id))
         count = await ChatMessage.find(ChatMessage.session_id == session.id).count()
-        user_message = ChatMessage(session_id=session.id, user_id=user_id, role=ChatMessageRole.USER, content=content, sequence=count)
+        user_message = ChatMessage(session_id=session.id, user_id=str(user.id), role=ChatMessageRole.USER, content=content, sequence=count)
         await user_message.insert()
         started = time.perf_counter()
         try:
@@ -46,7 +43,7 @@ class ChatService:
             )
             latency_ms = int((time.perf_counter() - started) * 1000)
             assistant = ChatMessage(
-                session_id=session.id, user_id=user_id, role=ChatMessageRole.ASSISTANT,
+                session_id=session.id, user_id=str(user.id), role=ChatMessageRole.ASSISTANT,
                 content=result.answer, status=MessageStatus.COMPLETED, sequence=count + 1,
                 citations=[c.model_dump() for c in result.citations],
                 grounded=result.evidence_found and result.stop_reason == "grounding_verified",
@@ -62,7 +59,7 @@ class ChatService:
             latency_ms = int((time.perf_counter() - started) * 1000)
             await self.usage_service.fail(usage_id, latency_ms=latency_ms)
             assistant = ChatMessage(
-                session_id=session.id, user_id=user_id, role=ChatMessageRole.ASSISTANT,
+                session_id=session.id, user_id=str(user.id), role=ChatMessageRole.ASSISTANT,
                 content="I couldn't process this question right now. Please try again.", status=MessageStatus.FAILED,
                 sequence=count + 1, latency_ms=latency_ms,
             )
@@ -81,10 +78,3 @@ class ChatService:
         feedback = MessageFeedback(message_id=message.id, session_id=message.session_id, user_id=user_id, value=data.value, reason=data.reason, comment=data.comment)
         await feedback.insert()
         return feedback
-
-
-class UserProxy:
-    def __init__(self, user_id: str):
-        self.id = user_id
-        from app.models.auth import RoleName
-        self.role_name = RoleName.CUSTOMER
