@@ -14,6 +14,7 @@ async def search_ncert(
     chapter_id: str | None = None,
     limit: int = 8,
     score_threshold: float = 0.35,
+    diversify: bool = True,
 ):
     must = [models.FieldCondition(key="status", match=models.MatchValue(value="active"))]
     for key, value in (
@@ -27,7 +28,7 @@ async def search_ncert(
             must.append(models.FieldCondition(key=key, match=models.MatchValue(value=value)))
 
     client = await connect_qdrant()
-    return await client.query_points(
+    result = await client.query_points(
         collection_name=settings.qdrant_collection,
         query=vector,
         query_filter=models.Filter(must=must),
@@ -35,3 +36,16 @@ async def search_ncert(
         score_threshold=score_threshold,
         with_payload=True,
     )
+    if not diversify:
+        return result
+    seen_documents=set()
+    selected=[]
+    for point in result.points:
+        payload=point.payload or {}
+        key=(payload.get("document_id"), payload.get("parent_chunk_id") or payload.get("chunk_id"))
+        if key in seen_documents:
+            continue
+        seen_documents.add(key)
+        selected.append(point)
+    result.points=selected[:limit]
+    return result
