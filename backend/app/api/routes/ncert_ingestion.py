@@ -7,6 +7,7 @@ from app.core.permissions import require_permission
 from app.ingestion.file_validation import validate_file_metadata
 from app.models.auth import User
 from app.ingestion.storage import save_document
+from app.ingestion.queue import enqueue_ingestion_job
 from app.models.ncert import IngestionJob, IngestionStatus, NCERTBook, NCERTDocument
 
 router = APIRouter(prefix="/admin/ncert/ingestion", tags=["Admin - NCERT Ingestion"])
@@ -57,6 +58,7 @@ async def create_ingestion_job(
         updated_at=datetime.now(timezone.utc),
     )
     await job.insert()
+    await enqueue_ingestion_job(str(job.id))
 
     return {
         "success": True,
