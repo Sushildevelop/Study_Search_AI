@@ -70,4 +70,6 @@ class FeedbackRequest(BaseModel):
     comment: str | None = Field(default=None, max_length=1000)
 
 
-class SupportedLanguagesResponse(BaseModel):\n    languages: list[SupportedLanguage]\n    default: SupportedLanguage\n
+class SupportedLanguagesResponse(BaseModel):
+    languages: list[SupportedLanguage]
+    default: SupportedLanguage
