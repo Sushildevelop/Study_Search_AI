@@ -1,14 +1,34 @@
+from app.models.ncert import NCERTChunk
 from app.rag.schemas import RetrievalCitation, RetrievalContext
 
 
-def build_context(query: str, points) -> RetrievalContext:
+async def build_context(query: str, points, *, expand_parents: bool = True) -> RetrievalContext:
     citations: list[RetrievalCitation] = []
     seen: set[str] = set()
 
-    for point in getattr(points, "points", points or []):
+    raw = getattr(points, "points", points or [])
+    parent_ids = {
+        str((point.payload or {}).get("parent_chunk_id"))
+        for point in raw
+        if (point.payload or {}).get("parent_chunk_id")
+    }
+    parents = {}
+    if expand_parents and parent_ids:
+        parent_docs = await NCERTChunk.find(
+            {"chunk_id": {"$in": list(parent_ids)}}
+        ).to_list()
+        parents = {doc.chunk_id: doc for doc in parent_docs}
+
+    for point in raw:
         payload = point.payload or {}
         chunk_id = str(payload.get("chunk_id", point.id))
-        if chunk_id in seen:
+        parent_id = payload.get("parent_chunk_id")
+        if parent_id and str(parent_id) in parents:
+            parent = parents[str(parent_id)]
+            content = parent.content
+        else:
+            content = str(payload.get("content", ""))
+        if chunk_id in seen or not content:
             continue
         seen.add(chunk_id)
         citations.append(
@@ -21,7 +41,7 @@ def build_context(query: str, points) -> RetrievalContext:
                 section_name=payload.get("section_name"),
                 page_number=payload.get("page_number"),
                 score=float(point.score),
-                content=str(payload.get("content", "")),
+                content=content,
             )
         )
 
