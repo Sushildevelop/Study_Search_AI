@@ -40,6 +40,7 @@ class ChatMessageResponse(BaseModel):
     status: str
     sequence: int
     grounded: bool
+    language: SupportedLanguage
     citations: list[CitationResponse] = Field(default_factory=list)
     created_at: datetime
 
@@ -47,7 +48,7 @@ class ChatMessageResponse(BaseModel):
 class ChatSessionResponse(BaseModel):
     id: str
     title: str
-    language: str
+    language: SupportedLanguage
     class_level: int | None
     subject: str | None
     status: ChatSessionStatus
