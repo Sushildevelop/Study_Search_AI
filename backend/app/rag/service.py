@@ -2,6 +2,7 @@ from app.embeddings.service import EmbeddingService
 from app.rag.context import build_context
 from app.rag.generator import GroundedAnswerGenerator
 from app.rag.retrieval import search_ncert
+from app.rag.response import RAGResponse
 
 
 class RAGService:
@@ -29,7 +30,8 @@ class RAGService:
         vectors = await self.embedding_service.embed([question])
         if not vectors:
             context = await build_context(question, [])
-            return await self.answer_generator.generate(question, context), context
+            answer = await self.answer_generator.generate(question, context)
+            return RAGResponse(answer=answer, grounded=False, citations=[])
 
         points = await search_ncert(
             vectors[0],
@@ -44,4 +46,4 @@ class RAGService:
         )
         context = await build_context(question, points)
         answer = await self.answer_generator.generate(question, context)
-        return answer, context
+        return RAGResponse(answer=answer, grounded=context.evidence_found, citations=context.citations)
