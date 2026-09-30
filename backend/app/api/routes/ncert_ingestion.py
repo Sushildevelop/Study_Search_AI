@@ -91,3 +91,32 @@ async def get_ingestion_job(
             "error_message": job.error_message,
         },
     }
+
+
+@router.post("/jobs/{job_id}/retry", status_code=202)
+async def retry_ingestion_job(job_id: str, _: User = Depends(require_permission("content:manage"))):
+    job = await IngestionJob.get(PydanticObjectId(job_id))
+    if not job:
+        raise HTTPException(status_code=404, detail="Ingestion job not found")
+    if job.status not in {IngestionStatus.FAILED, IngestionStatus.CANCELLED}:
+        raise HTTPException(status_code=409, detail="Only failed or cancelled jobs can be retried")
+    job.status = IngestionStatus.PENDING
+    job.progress_percent = 0
+    job.error_message = None
+    job.updated_at = datetime.now(timezone.utc)
+    await job.save()
+    await enqueue_ingestion_job(str(job.id))
+    return {"success": True, "job_id": str(job.id), "status": job.status.value}
+
+
+@router.post("/jobs/{job_id}/cancel")
+async def cancel_ingestion_job(job_id: str, _: User = Depends(require_permission("content:manage"))):
+    job = await IngestionJob.get(PydanticObjectId(job_id))
+    if not job:
+        raise HTTPException(status_code=404, detail="Ingestion job not found")
+    if job.status in {IngestionStatus.COMPLETED, IngestionStatus.CANCELLED}:
+        raise HTTPException(status_code=409, detail="Job cannot be cancelled in its current state")
+    job.status = IngestionStatus.CANCELLED
+    job.updated_at = datetime.now(timezone.utc)
+    await job.save()
+    return {"success": True, "job_id": str(job.id), "status": job.status.value}
