@@ -24,6 +24,7 @@ class RAGService:
         chapter_id: str | None = None,
         limit: int = 8,
         score_threshold: float = 0.35,
+        diversify: bool = True,
     ):
         vectors = await self.embedding_service.embed([question])
         if not vectors:
@@ -39,6 +40,7 @@ class RAGService:
             chapter_id=chapter_id,
             limit=limit,
             score_threshold=score_threshold,
+            diversify=diversify,
         )
         context = await build_context(question, points)
         answer = await self.answer_generator.generate(question, context)
