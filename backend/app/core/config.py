@@ -17,6 +17,9 @@ class Settings(BaseSettings):
     openai_chat_model: str = "gpt-5-mini"
     openai_embedding_model: str = "text-embedding-3-small"
     youtube_api_key: str = ""
+    youtube_timeout_seconds: float = 10.0
+    youtube_cache_ttl_seconds: int = 900
+    youtube_rate_limit_per_minute: int = 10
     jwt_secret: str = Field(default="change-this-secret-in-production")
     jwt_access_expire_minutes: int = 15
     jwt_refresh_expire_days: int = 30

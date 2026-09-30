@@ -254,3 +254,23 @@ Implemented authenticated server-sent event streaming for chat:
 - Streaming responses disable proxy buffering and caching headers
 
 The current implementation streams the persisted assistant answer in bounded chunks after Agentic RAG completes. True provider-level token streaming can be introduced later without changing the client event contract.
+
+
+## Phase 13 — YouTube Recommendations
+
+Implemented authenticated educational video discovery:
+- POST /api/v1/youtube/recommendations
+- YouTube Data API v3 integration through a dedicated async client
+- Educational video search with embeddable-video and safe-search restrictions
+- NCERT/class/subject context added to recommendation queries
+- English, Hindi, and Hinglish query handling
+- Automatic language fallback from the authenticated user's language preference
+- Normalized video ID, title, channel, publication, thumbnail, watch URL, and embed URL metadata
+- Deterministic lightweight relevance scoring and duplicate removal
+- Redis-backed 15-minute recommendation caching
+- Per-user Redis rate limit for recommendation requests
+- YouTube API configuration, timeout, cache TTL, and rate-limit settings
+- Unit tests for query construction and relevance scoring
+- YouTube recommendations do not consume the 50/day AI chat quota
+
+The recommendation service is intentionally separate from NCERT RAG: NCERT remains the authoritative source for factual tutoring, while YouTube provides supplemental educational media.
