@@ -1,6 +1,12 @@
+from datetime import datetime, timezone
+import json
+import time
+
 from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import StreamingResponse
 
 from app.api.dependencies import current_user
+from app.models.auth import User
 from app.models.chat import ChatMessage, ChatSession
 from app.schemas.chat import (
     ChatHistoryResponse, ChatMessageRequest, ChatMessageResponse, ChatSessionCreate,
@@ -27,33 +33,36 @@ def message_response(item: ChatMessage) -> ChatMessageResponse:
     )
 
 
+def sse(event: str, data: dict) -> str:
+    return f"event: {event}\\ndata: {json.dumps(data, ensure_ascii=False)}\\n\\n"
+
+
 @router.post("/sessions", response_model=ChatSessionResponse)
-async def create_session(data: ChatSessionCreate, current_user=Depends(current_user)):
+async def create_session(data: ChatSessionCreate, current_user: User = Depends(current_user)):
     return session_response(await ChatService().create_session(str(current_user.id), data))
 
 
 @router.get("/sessions", response_model=list[ChatSessionResponse])
-async def list_sessions(current_user=Depends(current_user), page: int = Query(1, ge=1), page_size: int = Query(20, ge=1, le=100)):
+async def list_sessions(current_user: User = Depends(current_user), page: int = Query(1, ge=1), page_size: int = Query(20, ge=1, le=100)):
     items = await ChatSession.find(ChatSession.user_id == str(current_user.id)).sort(-ChatSession.updated_at).skip((page - 1) * page_size).limit(page_size).to_list()
     return [session_response(x) for x in items]
 
 
 @router.patch("/sessions/{session_id}", response_model=ChatSessionResponse)
-async def update_session(session_id: str, data: ChatSessionUpdate, current_user=Depends(current_user)):
+async def update_session(session_id: str, data: ChatSessionUpdate, current_user: User = Depends(current_user)):
     service = ChatService()
     session = await service.get_session(str(current_user.id), session_id)
     if not session:
         raise HTTPException(404, "Chat session not found")
     for key, value in data.model_dump(exclude_unset=True).items():
         setattr(session, key, value)
-    from datetime import datetime, timezone
     session.updated_at = datetime.now(timezone.utc)
     await session.save()
     return session_response(session)
 
 
 @router.get("/sessions/{session_id}/messages", response_model=ChatHistoryResponse)
-async def history(session_id: str, current_user=Depends(current_user), page: int = Query(1, ge=1), page_size: int = Query(50, ge=1, le=100)):
+async def history(session_id: str, current_user: User = Depends(current_user), page: int = Query(1, ge=1), page_size: int = Query(50, ge=1, le=100)):
     service = ChatService()
     session = await service.get_session(str(current_user.id), session_id)
     if not session:
@@ -65,7 +74,7 @@ async def history(session_id: str, current_user=Depends(current_user), page: int
 
 
 @router.post("/sessions/{session_id}/messages", response_model=dict)
-async def send_message(session_id: str, data: ChatMessageRequest, current_user=Depends(current_user)):
+async def send_message(session_id: str, data: ChatMessageRequest, current_user: User = Depends(current_user)):
     service = ChatService()
     session = await service.get_session(str(current_user.id), session_id)
     if not session:
@@ -76,8 +85,42 @@ async def send_message(session_id: str, data: ChatMessageRequest, current_user=D
     return {"success": True, "user_message": message_response(user_message), "assistant_message": message_response(assistant), "quota": quota.model_dump(mode="json")}
 
 
+@router.post("/sessions/{session_id}/messages/stream")
+async def stream_message(session_id: str, data: ChatMessageRequest, current_user: User = Depends(current_user)):
+    service = ChatService()
+    session = await service.get_session(str(current_user.id), session_id)
+    if not session:
+        raise HTTPException(404, "Chat session not found")
+    if session.status.value != "active":
+        raise HTTPException(409, "Chat session is archived")
+
+    async def event_generator():
+        started = time.perf_counter()
+        yield sse("start", {"session_id": session_id})
+        try:
+            user_message, assistant, quota = await service.send_message(current_user, session, data.content, data.language)
+            yield sse("user_message", message_response(user_message).model_dump(mode="json"))
+            text = assistant.content
+            chunk_size = 80
+            for index in range(0, len(text), chunk_size):
+                yield sse("token", {"text": text[index:index + chunk_size]})
+            yield sse("citations", {"items": assistant.citations, "grounded": assistant.grounded})
+            yield sse("quota", quota.model_dump(mode="json"))
+            yield sse("done", {"assistant_message": message_response(assistant).model_dump(mode="json"), "latency_ms": int((time.perf_counter() - started) * 1000)})
+        except HTTPException as exc:
+            yield sse("error", {"status_code": exc.status_code, "detail": exc.detail})
+        except Exception:
+            yield sse("error", {"status_code": 500, "detail": "Unable to process chat request."})
+
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "Connection": "keep-alive", "X-Accel-Buffering": "no"},
+    )
+
+
 @router.post("/messages/{message_id}/feedback", response_model=dict)
-async def feedback(message_id: str, data: FeedbackRequest, current_user=Depends(current_user)):
+async def feedback(message_id: str, data: FeedbackRequest, current_user: User = Depends(current_user)):
     result = await ChatService().feedback(str(current_user.id), message_id, data)
     if not result:
         raise HTTPException(404, "Assistant message not found")
