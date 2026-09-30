@@ -291,3 +291,31 @@ Implemented a safe animation pipeline for educational visualizations:
 - Unit tests for valid rendering, duplicate IDs, and timeline overflow
 
 The backend intentionally produces a deterministic scene specification rather than executing model-generated code. Frontend visual rendering will consume the `scene-v1` contract in the frontend phases.
+
+
+## Phase 21 — Docker Production Setup
+
+Production containerization is provided separately from the developer Compose stack:
+- `backend/Dockerfile.prod`: non-root FastAPI image with runtime healthcheck
+- `backend/Dockerfile.worker.prod`: non-root NCERT ingestion worker image
+- `frontend/Dockerfile.prod`: multi-stage Next.js production image
+- `docker-compose.prod.yml`: MongoDB, Qdrant, Redis, backend, ingestion worker, frontend and Nginx
+- Production services communicate over the internal Compose network; database/vector/cache ports are not published to the host
+- MongoDB uses authenticated root credentials supplied through environment variables
+- Redis persistence is enabled with AOF
+- Qdrant image is pinned instead of using `latest`
+- Nginx provides the public HTTP/HTTPS edge and routes `/api/` to FastAPI and other paths to Next.js
+- TLS certificate files are intentionally deployment-provided and are not committed to the repository
+- Backend remains horizontally scalable through `BACKEND_WORKERS`
+- The production setup preserves the existing shared NCERT document volume between API and ingestion worker
+
+Example preparation:
+
+```bash
+cp backend/.env.prod.example backend/.env.prod
+# Replace every production secret and public URL.
+# Mount TLS certificates at deploy/nginx/certs/fullchain.pem and privkey.pem.
+docker compose -f docker-compose.prod.yml up -d --build
+```
+
+Phase 21 intentionally does not claim production readiness until the final deployment audit, real infrastructure verification, backups, monitoring, TLS certificate management and load validation are completed.
