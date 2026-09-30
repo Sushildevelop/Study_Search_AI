@@ -27,7 +27,7 @@ class RAGService:
     ):
         vectors = await self.embedding_service.embed([question])
         if not vectors:
-            context = build_context(question, [])
+            context = await build_context(question, [])
             return await self.answer_generator.generate(question, context), context
 
         points = await search_ncert(
@@ -40,6 +40,6 @@ class RAGService:
             limit=limit,
             score_threshold=score_threshold,
         )
-        context = build_context(question, points)
+        context = await build_context(question, points)
         answer = await self.answer_generator.generate(question, context)
         return answer, context
