@@ -29,6 +29,8 @@ class Settings(BaseSettings):
     rag_max_context_chunks: int = 8
     rag_max_iterations: int = 2
     rag_grounding_threshold: float = 0.6
+    default_language: str = "en"
+    supported_languages: str = "en,hi,hinglish"
 
 @lru_cache(maxsize=1)
 def get_settings() -> Settings:
