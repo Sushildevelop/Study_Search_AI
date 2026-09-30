@@ -72,7 +72,7 @@ async def send_message(session_id: str, data: ChatMessageRequest, current_user=D
         raise HTTPException(404, "Chat session not found")
     if session.status.value != "active":
         raise HTTPException(409, "Chat session is archived")
-    user_message, assistant, quota = await service.send_message(str(current_user.id), session, data.content, data.language)
+    user_message, assistant, quota = await service.send_message(current_user, session, data.content, data.language)
     return {"success": True, "user_message": message_response(user_message), "assistant_message": message_response(assistant), "quota": quota.model_dump(mode="json")}
 
 
