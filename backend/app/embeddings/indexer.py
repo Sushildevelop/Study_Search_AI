@@ -52,7 +52,5 @@ async def index_document_chunks(document_id: str) -> int:
             )
         )
     await index.upsert_chunks(points)
-    for chunk in chunks:
-        chunk.embedding_model = settings.openai_embedding_model
-    await NCERTChunk.bulk_writer().save_all(chunks)
+    await NCERTChunk.find(NCERTChunk.document_id == document_id).update_many({"$set": {"embedding_model": settings.openai_embedding_model}})
     return len(points)
