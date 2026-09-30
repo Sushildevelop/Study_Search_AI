@@ -58,3 +58,59 @@ async def update_user(
     user.updated_at = datetime.now(timezone.utc)
     await user.save()
     return UserResponse.from_user(user)
+
+
+
+
+@router.get("/audit-logs")
+async def audit_logs(
+    _: User = Depends(require_permission("system:read")),
+    page: int = 1,
+    page_size: int = 50,
+):
+    page = max(page, 1)
+    page_size = min(max(page_size, 1), 100)
+    query = AuditLog.find_all()
+    total = await query.count()
+    items = await query.sort(-AuditLog.created_at).skip((page - 1) * page_size).limit(page_size).to_list()
+    return {
+        "success": True,
+        "items": [item.model_dump(mode="json") for item in items],
+        "page": page,
+        "page_size": page_size,
+        "total": total,
+    }
+
+
+@router.get("/overview")
+async def overview(_: User = Depends(require_permission("system:read"))):
+    return {
+        "success": True,
+        "users": {
+            "total": await User.count(),
+            "customers": await User.find(User.role_name == "CUSTOMER").count(),
+            "staff": await User.find(User.role_name == "STAFF").count(),
+            "admins": await User.find(User.role_name == "ADMIN").count(),
+        },
+        "sessions": {
+            "active": await UserSession.find(
+                UserSession.revoked_at == None,
+                UserSession.expires_at > datetime.now(timezone.utc),
+            ).count()
+        },
+    }
+
+
+@router.delete("/sessions/{session_id}", status_code=204)
+async def revoke_session(
+    session_id: str,
+    _: User = Depends(require_permission("users:manage")),
+):
+    session = await UserSession.find_one(UserSession.session_id == session_id)
+    if session:
+        session.revoked_at = datetime.now(timezone.utc)
+        await session.save()
+        await RefreshTokenSession.find(
+            RefreshTokenSession.session_id == session_id,
+            RefreshTokenSession.revoked_at == None,
+        ).update({"$set": {"revoked_at": datetime.now(timezone.utc)}})
