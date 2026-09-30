@@ -2,12 +2,14 @@ from enum import Enum
 
 
 class SupportedLanguage(str, Enum):
+    AUTO = "auto"
     ENGLISH = "en"
     HINDI = "hi"
     HINGLISH = "hinglish"
 
 
 LANGUAGE_ALIASES = {
+    "auto": SupportedLanguage.AUTO,
     "english": SupportedLanguage.ENGLISH,
     "en": SupportedLanguage.ENGLISH,
     "hindi": SupportedLanguage.HINDI,
