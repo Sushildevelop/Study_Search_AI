@@ -319,3 +319,20 @@ docker compose -f docker-compose.prod.yml up -d --build
 ```
 
 Phase 21 intentionally does not claim production readiness until the final deployment audit, real infrastructure verification, backups, monitoring, TLS certificate management and load validation are completed.
+
+
+## Phase 22 — Documentation
+
+The repository now includes a structured engineering documentation set under `docs/`:
+
+- `docs/README.md` — documentation map and product guarantees.
+- `docs/architecture.md` — system components and data/AI flow.
+- `docs/api.md` — API surface, authentication, chat, quota, NCERT and operational endpoints.
+- `docs/security.md` — authentication, RBAC, rate limiting, browser security and AI safety.
+- `docs/ncert-pipeline.md` — NCERT ingestion, semantic chunking, embeddings and indexing lifecycle.
+- `docs/rag.md` — controlled Agentic RAG, grounding, retries, languages and citations.
+- `docs/deployment.md` — production Docker topology, TLS, networking and scaling.
+- `docs/testing.md` — automated test scope and local execution.
+- `docs/operations.md` — health checks, logs, incident diagnosis and recovery principles.
+
+Documentation describes the implemented architecture without treating production deployment as fully validated. Environment-specific load, backup, monitoring and deployment verification remain operational responsibilities.
