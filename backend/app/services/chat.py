@@ -5,6 +5,7 @@ from beanie import PydanticObjectId
 
 from app.agents.orchestrator import AgenticRAGOrchestrator
 from app.core.config import settings
+from app.core.language import normalize_language
 from app.models.auth import User
 from app.models.chat import ChatMessage, ChatMessageRole, ChatSession, MessageFeedback, MessageStatus
 from app.services.usage import UsageService
@@ -18,7 +19,7 @@ class ChatService:
     async def create_session(self, user_id: str, data):
         session = ChatSession(
             user_id=user_id, title=(data.title or "New chat").strip() or "New chat",
-            language=data.language, class_level=data.class_level, subject=data.subject,
+            language=normalize_language(data.language).value, class_level=data.class_level, subject=data.subject,
             book_id=PydanticObjectId(data.book_id) if data.book_id else None,
             chapter_id=PydanticObjectId(data.chapter_id) if data.chapter_id else None,
         )
@@ -31,7 +32,7 @@ class ChatService:
     async def send_message(self, user: User, session: ChatSession, content: str, language: str | None = None):
         usage_id, quota = await self.usage_service.reserve(user, session_id=str(session.id))
         count = await ChatMessage.find(ChatMessage.session_id == session.id).count()
-        user_message = ChatMessage(session_id=session.id, user_id=str(user.id), role=ChatMessageRole.USER, content=content, sequence=count)
+        user_message = ChatMessage(session_id=session.id, user_id=str(user.id), role=ChatMessageRole.USER, content=content, language=normalize_language(language or session.language), sequence=count)
         await user_message.insert()
         started = time.perf_counter()
         try:
@@ -44,7 +45,7 @@ class ChatService:
             latency_ms = int((time.perf_counter() - started) * 1000)
             assistant = ChatMessage(
                 session_id=session.id, user_id=str(user.id), role=ChatMessageRole.ASSISTANT,
-                content=result.answer, status=MessageStatus.COMPLETED, sequence=count + 1,
+                content=result.answer, language=normalize_language(result.language), status=MessageStatus.COMPLETED, sequence=count + 1,
                 citations=[c.model_dump() for c in result.citations],
                 grounded=result.evidence_found and result.stop_reason == "grounding_verified",
                 model_name=settings.openai_chat_model, retrieval_count=len(result.citations), latency_ms=latency_ms,

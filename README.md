@@ -206,7 +206,7 @@ Implemented persistent authenticated chat:
 - strict backend session/message ownership checks
 - archived sessions cannot accept new messages
 
-Streaming transport and daily quota enforcement remain dedicated follow-up work so they can be integrated with the quota/usage architecture cleanly.
+Daily quota enforcement is implemented in Phase 11. Streaming transport is maintained separately so it does not change the official phase ordering.
 
 
 ## Phase 11 — Daily AI Quota and Usage
@@ -228,6 +228,21 @@ Implemented customer AI usage controls:
 Authentication failures and non-AI profile/history operations do not consume the customer AI quota. Redis is the low-latency enforcement layer while MongoDB stores durable usage analytics.
 
 
+## Phase 12 — Bilingual Hindi / English
+
+Implemented end-to-end bilingual tutoring:
+- Explicit supported languages: English (en), Hindi (hi), and natural Hinglish (hinglish)
+- Strongly typed language preferences for chat sessions and per-message overrides
+- Existing Agentic RAG language classification retained for automatic detection
+- Explicit language selection takes precedence over automatic detection
+- Effective language is propagated through orchestration, retrieval filters, and grounded answer generation
+- Tutor prompt explicitly enforces the requested response language
+- Per-message language is persisted for chat history and analytics
+- GET /api/v1/chat/languages exposes supported language options and the default
+- Bilingual language normalization and fallback unit tests added
+- No Kafka dependency introduced
+
+The Phase 12 implementation is based on the merged Phase 11 main state. The separate draft streaming PR remains independent and is not treated as the official Phase 12 implementation.
 ## Phase 12 — Streaming Chat (SSE)
 
 Implemented authenticated server-sent event streaming for chat:
