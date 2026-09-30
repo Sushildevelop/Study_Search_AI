@@ -1,12 +1,12 @@
 from datetime import datetime
 from pydantic import BaseModel, Field
 from app.models.chat import ChatSessionStatus, MessageFeedbackValue
-from app.core.language import SupportedLanguage
+from app.core.language import DEFAULT_LANGUAGE, SupportedLanguage
 
 
 class ChatSessionCreate(BaseModel):
     title: str | None = Field(default=None, max_length=120)
-    language: SupportedLanguage = SupportedLanguage.AUTO
+    language: SupportedLanguage = DEFAULT_LANGUAGE
     class_level: int | None = Field(default=None, ge=1, le=12)
     subject: str | None = Field(default=None, max_length=100)
     book_id: str | None = None
