@@ -23,6 +23,8 @@ class YouTubeClient:
             "type": "video",
             "maxResults": min(max_results, 25),
             "videoEmbeddable": "true",
+            "videoCategoryId": "27",
+            "safeSearch": "strict",
             "order": "relevance",
         }
         if language in {"en", "hi"}:
