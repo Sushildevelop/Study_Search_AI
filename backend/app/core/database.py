@@ -4,6 +4,8 @@ from motor.motor_asyncio import AsyncIOMotorClient
 from app.core.config import settings
 from app.models.auth import EmailVerificationToken, PasswordResetToken, Permission, RefreshTokenSession, Role, User, UserSession, AuditLog
 from app.models.ncert import IngestionJob, NCERTBook, NCERTChapter, NCERTChunk, NCERTDocument, NCERTSection
+from app.models.chat import ChatMessage, ChatSession, MessageFeedback
+from app.models.usage import AIUsage, DailyUserUsage
 
 _client: AsyncIOMotorClient | None = None
 
@@ -15,7 +17,11 @@ async def connect_mongodb() -> AsyncIOMotorClient:
     await _client.admin.command("ping")
     await init_beanie(
         database=_client[settings.mongodb_database],
-        document_models=[User, Role, Permission, UserSession, RefreshTokenSession, EmailVerificationToken, PasswordResetToken, AuditLog, NCERTBook, NCERTChapter, NCERTSection, NCERTDocument, NCERTChunk, IngestionJob],
+        document_models=[
+            User, Role, Permission, UserSession, RefreshTokenSession, EmailVerificationToken,
+            PasswordResetToken, AuditLog, NCERTBook, NCERTChapter, NCERTSection, NCERTDocument,
+            NCERTChunk, IngestionJob, ChatSession, ChatMessage, MessageFeedback, AIUsage, DailyUserUsage,
+        ],
     )
     return _client
 
