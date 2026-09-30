@@ -190,3 +190,20 @@ Implemented a bounded orchestration layer above the Phase 8 RAG core:
 - hard maximum of 3 orchestration iterations
 
 The orchestrator is a controlled state machine, not an unrestricted autonomous agent. Retrieved documents remain untrusted evidence/data and cannot override application policies.
+
+
+## Phase 10 — Chat / Conversation Layer
+
+Implemented persistent authenticated chat:
+- customer-owned chat sessions
+- session archive/update/list APIs
+- ordered persistent user and assistant messages
+- Agentic RAG integration
+- structured NCERT citations stored with assistant messages
+- grounding/model/retrieval/latency metadata
+- paginated conversation history
+- message feedback with upsert behavior
+- strict backend session/message ownership checks
+- archived sessions cannot accept new messages
+
+Streaming transport and daily quota enforcement remain dedicated follow-up work so they can be integrated with the quota/usage architecture cleanly.
