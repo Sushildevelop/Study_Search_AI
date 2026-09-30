@@ -1,0 +1,26 @@
+services:
+  mongodb:
+    image: mongo:8
+    restart: unless-stopped
+    ports: ["27017:27017"]
+    volumes: [mongodb_data:/data/db]
+  qdrant:
+    image: qdrant/qdrant:latest
+    restart: unless-stopped
+    ports: ["6333:6333","6334:6334"]
+    volumes: [qdrant_data:/qdrant/storage]
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    ports: ["6379:6379"]
+    volumes: [redis_data:/data]
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    env_file: [./backend/.env]
+    ports: ["8000:8000"]
+    depends_on: [mongodb,qdrant,redis]
+volumes:
+  mongodb_data:
+  qdrant_data:
+  redis_data:

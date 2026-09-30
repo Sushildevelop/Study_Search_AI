@@ -1,0 +1,31 @@
+from functools import lru_cache
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+    app_name: str = "StudySearch AI"
+    app_version: str = "0.1.0"
+    app_env: str = "development"
+    debug: bool = False
+    mongodb_uri: str = "mongodb://localhost:27017"
+    mongodb_database: str = "studysearch_ai"
+    qdrant_url: str = "http://localhost:6333"
+    qdrant_collection: str = "studysearch_ncert"
+    redis_url: str = "redis://localhost:6379/0"
+    openai_api_key: str = ""
+    openai_chat_model: str = "gpt-5-mini"
+    openai_embedding_model: str = "text-embedding-3-small"
+    youtube_api_key: str = ""
+    jwt_secret: str = Field(default="change-this-secret-in-production")
+    jwt_access_expire_minutes: int = 15
+    jwt_refresh_expire_days: int = 30
+    daily_ai_question_limit: int = 50
+    max_upload_size_mb: int = 100
+    cors_origins: str = "http://localhost:3000"
+
+@lru_cache(maxsize=1)
+def get_settings() -> Settings:
+    return Settings()
+
+settings = get_settings()
