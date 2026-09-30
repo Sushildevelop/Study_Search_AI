@@ -1,11 +1,12 @@
 import asyncio
 from openai import AsyncOpenAI
+from app.core.openai import get_openai_client
 from app.core.config import settings
 from app.embeddings.base import EmbeddingProvider
 
 class OpenAIEmbeddingProvider(EmbeddingProvider):
     def __init__(self, client: AsyncOpenAI | None = None) -> None:
-        self.client = client or AsyncOpenAI(api_key=settings.openai_api_key)
+        self.client = client or get_openai_client()
 
     async def embed_documents(self, texts: list[str]) -> list[list[float]]:
         if not texts: return []
