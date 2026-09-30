@@ -1,5 +1,7 @@
 from enum import Enum
 
+from app.core.config import settings
+
 
 class SupportedLanguage(str, Enum):
     AUTO = "auto"
@@ -22,3 +24,7 @@ def normalize_language(value: str | None, default: SupportedLanguage = Supported
     if not value:
         return default
     return LANGUAGE_ALIASES.get(value.strip().lower(), default)
+
+
+DEFAULT_LANGUAGE = normalize_language(settings.default_language)
+SUPPORTED_LANGUAGES = tuple(normalize_language(item) for item in settings.supported_languages.split(",") if item.strip())
