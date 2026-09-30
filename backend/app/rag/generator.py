@@ -3,13 +3,14 @@ from openai import AsyncOpenAI
 from app.core.config import settings
 from app.rag.prompts import TUTOR_SYSTEM_PROMPT
 from app.rag.schemas import RetrievalContext
+from app.core.language import normalize_language
 
 
 class GroundedAnswerGenerator:
     def __init__(self, client: AsyncOpenAI | None = None) -> None:
         self.client = client or AsyncOpenAI(api_key=settings.openai_api_key)
 
-    async def generate(self, question: str, context: RetrievalContext) -> str:
+    async def generate(self, question: str, context: RetrievalContext, language: str = "en") -> str:
         if not context.evidence_found:
             return "I could not find sufficient information for this question in the available NCERT content."
 
@@ -19,7 +20,7 @@ class GroundedAnswerGenerator:
             messages=[
                 {
                     "role": "system",
-                    "content": TUTOR_SYSTEM_PROMPT.format(context=context.context_text),
+                    "content": TUTOR_SYSTEM_PROMPT.format(language=normalize_language(language).value, context=context.context_text),
                 },
                 {"role": "user", "content": question},
             ],
