@@ -24,6 +24,9 @@ class Settings(BaseSettings):
     max_upload_size_mb: int = 100
     document_storage_path: str = "./data/documents"
     cors_origins: str = "http://localhost:3000"
+    rag_top_k: int = 8
+    rag_score_threshold: float = 0.35
+    rag_max_context_chunks: int = 8
 
 @lru_cache(maxsize=1)
 def get_settings() -> Settings:
