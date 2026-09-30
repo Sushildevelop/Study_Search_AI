@@ -1,11 +1,12 @@
 from datetime import datetime
 from pydantic import BaseModel, Field
 from app.models.chat import ChatSessionStatus, MessageFeedbackValue
+from app.core.language import SupportedLanguage
 
 
 class ChatSessionCreate(BaseModel):
     title: str | None = Field(default=None, max_length=120)
-    language: str = Field(default="en", min_length=2, max_length=20)
+    language: SupportedLanguage = SupportedLanguage.ENGLISH
     class_level: int | None = Field(default=None, ge=1, le=12)
     subject: str | None = Field(default=None, max_length=100)
     book_id: str | None = None
@@ -15,12 +16,12 @@ class ChatSessionCreate(BaseModel):
 class ChatSessionUpdate(BaseModel):
     title: str | None = Field(default=None, max_length=120)
     status: ChatSessionStatus | None = None
-    language: str | None = Field(default=None, min_length=2, max_length=20)
+    language: SupportedLanguage | None = None
 
 
 class ChatMessageRequest(BaseModel):
     content: str = Field(min_length=1, max_length=10000)
-    language: str | None = Field(default=None, max_length=20)
+    language: SupportedLanguage | None = None
 
 
 class CitationResponse(BaseModel):
@@ -66,3 +67,4 @@ class FeedbackRequest(BaseModel):
     value: MessageFeedbackValue
     reason: str | None = Field(default=None, max_length=200)
     comment: str | None = Field(default=None, max_length=1000)
+\n\nclass SupportedLanguagesResponse(BaseModel):\n    languages: list[SupportedLanguage]\n    default: SupportedLanguage\n
