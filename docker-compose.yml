@@ -37,6 +37,7 @@ services:
     restart: unless-stopped
     env_file: [./backend/.env]
     ports: ["8000:8000"]
+    volumes: ["ncert_documents:/app/data/documents"]
     depends_on:
       mongodb:
         condition: service_healthy
@@ -45,7 +46,20 @@ services:
       redis:
         condition: service_healthy
 
+  ncert-ingestion-worker:
+    build: ./backend
+    restart: unless-stopped
+    env_file: [./backend/.env]
+    command: ["python", "-m", "app.workers.ncert_ingestion_worker"]
+    volumes: ["ncert_documents:/app/data/documents"]
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
 volumes:
   mongodb_data:
   qdrant_data:
   redis_data:
+  ncert_documents:
