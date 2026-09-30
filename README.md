@@ -2,11 +2,7 @@
 
 StudySearch AI is a production-oriented bilingual NCERT learning platform built around grounded AI tutoring, semantic retrieval, educational recommendations, and interactive visual explanations.
 
-## Current implementation
-
-Phase 0 repository audit and Phase 1 foundation are being implemented on the `feature/phase-1-foundation` branch.
-
-### Architecture direction
+## Architecture direction
 - FastAPI + Python 3.13 backend
 - MongoDB + Beanie for application data
 - Qdrant for NCERT vector retrieval
@@ -16,7 +12,49 @@ Phase 0 repository audit and Phase 1 foundation are being implemented on the `fe
 - Docker Compose for local infrastructure
 - No Kafka
 
-### Planned product capabilities
+## Phase 1 — Foundation
+Completed and merged into `main`: repository structure, FastAPI foundation, configuration, frontend foundation, Docker Compose baseline, and health endpoint.
+
+## Phase 2 — Infrastructure
+Implemented on `feature/phase-2-infrastructure`:
+- Async MongoDB, Redis, and Qdrant client lifecycle modules
+- FastAPI shutdown cleanup
+- `GET /api/v1/health` liveness endpoint
+- `GET /api/v1/health/ready` dependency readiness endpoint
+- Docker healthchecks for MongoDB, Qdrant, and Redis
+- Backend startup dependency ordering through Compose health conditions
+- Readiness success/failure tests
+
+### Local infrastructure
+
+Create `backend/.env` from `backend/.env.example`, then start the infrastructure:
+
+```bash
+docker compose up -d mongodb qdrant redis
+```
+
+Start the backend locally:
+
+```bash
+cd backend
+pip install -r requirements.txt
+uvicorn app.main:app --reload
+```
+
+Health endpoints:
+- `GET http://localhost:8000/api/v1/health`
+- `GET http://localhost:8000/api/v1/health/ready`
+
+Run backend tests:
+
+```bash
+cd backend
+pytest -q
+```
+
+The readiness endpoint reports MongoDB, Redis, and Qdrant independently and returns `not_ready` when any dependency check fails.
+
+## Planned product capabilities
 - CUSTOMER, STAFF, and ADMIN RBAC
 - Secure authentication and session management
 - NCERT ingestion and hierarchical semantic chunking
@@ -30,10 +68,6 @@ Phase 0 repository audit and Phase 1 foundation are being implemented on the `fe
 - Admin and staff operational dashboards
 - Security, observability, testing, and 20,000+ user scalability planning
 
-## Development
-
-Copy `backend/.env.example` to `backend/.env` for local configuration. Start MongoDB, Qdrant, and Redis with Docker Compose, then run the FastAPI and Next.js applications.
-
 ## Status
 
-This repository is under active phased implementation. Features are only marked complete after implementation and verification.
+Features are only marked complete after implementation and verification. Phase 2 code is currently on the feature branch and has not yet been merged into `main`.
