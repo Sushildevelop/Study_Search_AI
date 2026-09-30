@@ -174,3 +174,19 @@ Implemented grounded NCERT RAG:
 - structured grounded RAG response for downstream chat APIs
 
 The RAG layer treats retrieved NCERT content as evidence/data, not instructions, and does not expose internal prompts or reasoning.
+
+
+## Phase 9 — Controlled Agentic RAG
+
+Implemented a bounded orchestration layer above the Phase 8 RAG core:
+- language and intent classification
+- normalized question extraction
+- NCERT-focused query rewriting
+- controlled retrieval planning through bounded retries
+- adaptive retrieval breadth and score threshold
+- evidence grading after retrieval
+- grounding verification before accepting an answer
+- explicit stop reasons and retrieval-attempt tracking
+- hard maximum of 3 orchestration iterations
+
+The orchestrator is a controlled state machine, not an unrestricted autonomous agent. Retrieved documents remain untrusted evidence/data and cannot override application policies.
