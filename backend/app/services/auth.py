@@ -5,7 +5,7 @@ from fastapi import HTTPException, status
 
 from app.core.config import settings
 from app.core.security import create_access_token, create_refresh_token, hash_password, hash_token, verify_password
-from app.models.auth import RefreshTokenSession, RoleName, User
+from app.models.auth import RefreshTokenSession, RoleName, User, UserSession
 from app.schemas.auth import LoginRequest, RegisterRequest
 
 
@@ -34,6 +34,7 @@ async def login(data: LoginRequest):
 async def _issue_session(user: User):
     session_id, family_id = str(uuid4()), str(uuid4())
     refresh, expires_at = create_refresh_token(str(user.id), session_id, family_id)
+    await UserSession(session_id=session_id, user_id=str(user.id), expires_at=expires_at).insert()
     await RefreshTokenSession(
         session_id=session_id, token_family_id=family_id, user_id=str(user.id),
         token_hash=hash_token(refresh), expires_at=expires_at
@@ -52,8 +53,12 @@ async def rotate_refresh_token(refresh_token: str):
         RefreshTokenSession.session_id == payload.get("sid"),
         RefreshTokenSession.token_hash == hash_token(refresh_token),
     )
-    if not session or session.revoked_at or session.expires_at <= _now():
+    if not session or session.expires_at <= _now():
         raise HTTPException(status_code=401, detail="Refresh token revoked or expired")
+    if session.revoked_at:
+        await RefreshTokenSession.find(RefreshTokenSession.token_family_id == session.token_family_id).update({"$set": {"revoked_at": _now()}})
+        await UserSession.find(UserSession.user_id == session.user_id).update({"$set": {"revoked_at": _now()}})
+        raise HTTPException(status_code=401, detail="Refresh token reuse detected")
     user = await User.get(session.user_id)
     if not user or user.status.value != "active":
         raise HTTPException(status_code=401, detail="User is unavailable")
