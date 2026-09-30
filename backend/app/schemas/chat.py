@@ -6,7 +6,7 @@ from app.core.language import SupportedLanguage
 
 class ChatSessionCreate(BaseModel):
     title: str | None = Field(default=None, max_length=120)
-    language: SupportedLanguage = SupportedLanguage.ENGLISH
+    language: SupportedLanguage = SupportedLanguage.AUTO
     class_level: int | None = Field(default=None, ge=1, le=12)
     subject: str | None = Field(default=None, max_length=100)
     book_id: str | None = None
