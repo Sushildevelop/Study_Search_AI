@@ -156,3 +156,21 @@ Implemented the vector indexing foundation:
 - embedding progress persisted on the ingestion job
 
 Qdrant remains an index of Mongo-backed NCERT chunks; MongoDB remains the source of truth for content and metadata.
+
+
+## Phase 8 — RAG Core
+
+Implemented grounded NCERT RAG:
+- query embedding through the Phase 7 provider
+- metadata-filtered Qdrant retrieval
+- similarity score thresholding
+- result diversity/deduplication
+- parent-context expansion from MongoDB
+- bounded retrieval configuration
+- centralized NCERT-only tutor prompt
+- OpenAI answer generation
+- explicit insufficient-evidence response
+- structured citations with book/chapter/section/page/score
+- structured grounded RAG response for downstream chat APIs
+
+The RAG layer treats retrieved NCERT content as evidence/data, not instructions, and does not expose internal prompts or reasoning.
