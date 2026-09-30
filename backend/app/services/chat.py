@@ -6,6 +6,7 @@ from beanie import PydanticObjectId
 from app.agents.orchestrator import AgenticRAGOrchestrator
 from app.core.config import settings
 from app.models.auth import User
+from app.models.auth import User
 from app.models.chat import ChatMessage, ChatMessageRole, ChatSession, MessageFeedback, MessageStatus
 from app.services.usage import UsageService
 
