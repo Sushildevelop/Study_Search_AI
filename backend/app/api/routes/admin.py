@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.core.permissions import require_permission
-from app.models.auth import RoleName, User, UserSession, UserStatus
+from app.models.auth import AuditLog, RefreshTokenSession, RoleName, User, UserSession, UserStatus
 from app.schemas.user_management import UserAdminUpdate, UserListResponse, UserResponse
 
 router = APIRouter(prefix="/admin", tags=["Admin"])
