@@ -26,6 +26,7 @@ class AgenticRAGOrchestrator:
         chapter_id: str | None = None,
     ):
         requested_language = normalize_language(language)
+        auto_language = not language or requested_language.value == "auto"
         state = AgentState(
             question=question,
             class_level=class_level,
@@ -36,7 +37,7 @@ class AgenticRAGOrchestrator:
 
         classification = await self.llm.classify(question)
         detected_language = normalize_language(classification.get("language"))
-        state.language = requested_language.value if language else detected_language.value
+        state.language = detected_language.value if auto_language else requested_language.value
         state.intent = classification.get("intent", "unknown")
         state.normalized_question = classification.get("normalized_question", question)
 
