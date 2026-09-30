@@ -1,4 +1,5 @@
 from app.models.auth import (
+    AuditLog,
     EmailVerificationToken,
     PasswordResetToken,
     Permission,

@@ -91,6 +91,19 @@ Implemented on `feature/phase-3-auth-rbac`:
 - Email verification/password-reset models are registered, but delivery workflows require a mail-provider abstraction before being marked production-complete.
 - MFA is intentionally deferred to the security-hardening phase.
 
+## Phase 4 — User, Staff, and Admin Operations
+Implemented on `feature/phase-4-user-admin-staff`:
+- Admin user listing with pagination and role/status filters
+- Admin user role, status, profile, and language management
+- Session revocation when an account is deactivated/suspended
+- Staff permission-gated operational endpoints
+- Admin overview metrics for user roles and active sessions
+- Admin audit-log listing
+- Admin individual session revocation
+- Persistent `AuditLog` model and Beanie registration
+
+Phase 4 intentionally does not expose unrestricted staff role management. STAFF capabilities remain permission-controlled, while role assignment and account administration remain ADMIN-level operations.
+
 ## Status
 
 Features are only marked complete after implementation and verification. Phase 2 code is currently on the feature branch and has not yet been merged into `main`.
