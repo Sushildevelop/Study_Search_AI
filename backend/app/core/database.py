@@ -2,7 +2,7 @@ from beanie import init_beanie
 from motor.motor_asyncio import AsyncIOMotorClient
 
 from app.core.config import settings
-from app.models.auth import EmailVerificationToken, PasswordResetToken, Permission, RefreshTokenSession, Role, User
+from app.models.auth import EmailVerificationToken, PasswordResetToken, Permission, RefreshTokenSession, Role, User, UserSession
 
 _client: AsyncIOMotorClient | None = None
 
@@ -14,7 +14,7 @@ async def connect_mongodb() -> AsyncIOMotorClient:
     await _client.admin.command("ping")
     await init_beanie(
         database=_client[settings.mongodb_database],
-        document_models=[User, Role, Permission, RefreshTokenSession, EmailVerificationToken, PasswordResetToken],
+        document_models=[User, Role, Permission, UserSession, RefreshTokenSession, EmailVerificationToken, PasswordResetToken],
     )
     return _client
 
