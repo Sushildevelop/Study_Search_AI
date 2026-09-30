@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 
-from app.api.deps.auth import get_current_user
+from app.api.dependencies import get_current_user
 from app.models.chat import ChatMessage, ChatSession
 from app.schemas.chat import (
     ChatHistoryResponse,
