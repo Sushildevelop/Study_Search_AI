@@ -8,6 +8,7 @@ from app.api.routes.auth import router as auth_router
 from app.api.routes.health import router as health_router
 from app.api.routes.me import router as me_router
 from app.api.routes.ncert import router as ncert_router
+from app.api.routes.ncert_ingestion import router as ncert_ingestion_router
 from app.api.routes.staff import router as staff_router
 from app.core.config import settings
 from app.core.database import close_mongodb
@@ -41,6 +42,7 @@ def create_app() -> FastAPI:
     app.include_router(me_router, prefix="/api/v1")
     app.include_router(admin_router, prefix="/api/v1")
     app.include_router(ncert_router, prefix="/api/v1")
+    app.include_router(ncert_ingestion_router, prefix="/api/v1")
     app.include_router(staff_router, prefix="/api/v1")
     return app
 
