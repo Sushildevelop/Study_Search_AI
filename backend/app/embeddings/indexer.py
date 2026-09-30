@@ -1,4 +1,5 @@
 from hashlib import sha256
+from uuid import UUID
 from qdrant_client import models
 
 from app.core.qdrant import connect_qdrant
@@ -23,7 +24,7 @@ async def index_document_chunks(document_id: str) -> int:
 
     points = []
     for chunk, vector in zip(chunks, embeddings):
-        point_id = sha256(chunk.chunk_id.encode()).hexdigest()[:32]
+        point_id = str(UUID(hex=sha256(chunk.chunk_id.encode()).hexdigest()[:32]))
         points.append(
             models.PointStruct(
                 id=point_id,
