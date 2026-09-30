@@ -1,6 +1,7 @@
 import json
 
 from openai import AsyncOpenAI
+from app.core.openai import get_openai_client
 
 from app.core.config import settings
 from app.agents.prompts import EVIDENCE_GRADE_PROMPT, LANGUAGE_INTENT_PROMPT, QUERY_REWRITE_PROMPT
@@ -8,7 +9,7 @@ from app.agents.prompts import EVIDENCE_GRADE_PROMPT, LANGUAGE_INTENT_PROMPT, QU
 
 class AgentLLM:
     def __init__(self, client: AsyncOpenAI | None = None):
-        self.client = client or AsyncOpenAI(api_key=settings.openai_api_key)
+        self.client = client or get_openai_client()
 
     async def classify(self, question: str) -> dict:
         response = await self.client.chat.completions.create(
