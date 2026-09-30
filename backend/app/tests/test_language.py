@@ -6,6 +6,7 @@ def test_normalize_supported_languages():
     assert normalize_language("English") == SupportedLanguage.ENGLISH
     assert normalize_language("HI") == SupportedLanguage.HINDI
     assert normalize_language("hinglish") == SupportedLanguage.HINGLISH
+    assert normalize_language("auto") == SupportedLanguage.AUTO
 
 
 def test_unknown_language_falls_back_to_default():
