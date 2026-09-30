@@ -67,4 +67,6 @@ class FeedbackRequest(BaseModel):
     value: MessageFeedbackValue
     reason: str | None = Field(default=None, max_length=200)
     comment: str | None = Field(default=None, max_length=1000)
-\n\nclass SupportedLanguagesResponse(BaseModel):\n    languages: list[SupportedLanguage]\n    default: SupportedLanguage\n
+
+
+class SupportedLanguagesResponse(BaseModel):\n    languages: list[SupportedLanguage]\n    default: SupportedLanguage\n
