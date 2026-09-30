@@ -137,3 +137,22 @@ Implemented secure PDF ingestion foundation:
 - Docker shared document volume for backend and ingestion worker
 
 Large document parsing and chunk creation are performed by the worker boundary rather than inside the API request lifecycle.
+
+
+## Phase 7 — OpenAI Embeddings + Qdrant
+
+Implemented the vector indexing foundation:
+- Provider abstraction for embeddings
+- OpenAI batch embeddings (64 inputs per request)
+- bounded 3-attempt exponential backoff
+- configurable embedding model
+- Qdrant collection initialization using detected vector dimensions
+- deterministic UUID point IDs
+- NCERT metadata payloads for retrieval filters
+- class, subject, language, book and chapter filtering
+- active-content filtering
+- score threshold and bounded result count
+- ingestion worker now embeds and indexes generated NCERT chunks
+- embedding progress persisted on the ingestion job
+
+Qdrant remains an index of Mongo-backed NCERT chunks; MongoDB remains the source of truth for content and metadata.
