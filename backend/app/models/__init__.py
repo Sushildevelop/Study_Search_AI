@@ -8,3 +8,5 @@ from app.models.auth import (
     UserSession,
     User,
 )
+
+from app.models.ncert import IngestionJob, NCERTBook, NCERTChapter, NCERTChunk, NCERTDocument, NCERTSection
