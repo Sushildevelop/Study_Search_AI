@@ -54,6 +54,20 @@ class User(Document):
         indexes = ["email", "role_name", "status"]
 
 
+class UserSession(Document):
+    session_id: str
+    user_id: str
+    user_agent: str | None = None
+    ip_address: str | None = None
+    expires_at: datetime
+    revoked_at: datetime | None = None
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+
+    class Settings:
+        name = "user_sessions"
+        indexes = ["session_id", "user_id", "expires_at"]
+
+
 class RefreshTokenSession(Document):
     session_id: str
     token_family_id: str
