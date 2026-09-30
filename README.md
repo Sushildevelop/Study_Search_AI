@@ -243,3 +243,14 @@ Implemented end-to-end bilingual tutoring:
 - No Kafka dependency introduced
 
 The Phase 12 implementation is based on the merged Phase 11 main state. The separate draft streaming PR remains independent and is not treated as the official Phase 12 implementation.
+## Phase 12 — Streaming Chat (SSE)
+
+Implemented authenticated server-sent event streaming for chat:
+- `POST /api/v1/chat/sessions/{session_id}/messages/stream`
+- Reuses the Phase 11 quota gate before AI execution
+- Preserves Agentic RAG grounding, citations, persistence, and usage accounting
+- SSE lifecycle events: `start`, `user_message`, `token`, `citations`, `quota`, `done`, `error`
+- Existing non-streaming chat API remains available
+- Streaming responses disable proxy buffering and caching headers
+
+The current implementation streams the persisted assistant answer in bounded chunks after Agentic RAG completes. True provider-level token streaming can be introduced later without changing the client event contract.
