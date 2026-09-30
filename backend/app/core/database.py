@@ -2,15 +2,22 @@ from beanie import init_beanie
 from motor.motor_asyncio import AsyncIOMotorClient
 
 from app.core.config import settings
+from app.models.auth import EmailVerificationToken, PasswordResetToken, Permission, RefreshTokenSession, Role, User, UserSession
 
 _client: AsyncIOMotorClient | None = None
+
 
 async def connect_mongodb() -> AsyncIOMotorClient:
     global _client
     if _client is None:
         _client = AsyncIOMotorClient(settings.mongodb_uri, serverSelectionTimeoutMS=5000)
     await _client.admin.command("ping")
+    await init_beanie(
+        database=_client[settings.mongodb_database],
+        document_models=[User, Role, Permission, UserSession, RefreshTokenSession, EmailVerificationToken, PasswordResetToken],
+    )
     return _client
+
 
 async def close_mongodb() -> None:
     global _client
