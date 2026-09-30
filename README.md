@@ -119,3 +119,21 @@ Implemented foundation for the NCERT knowledge hierarchy:
 - IngestionJob progress/status tracking
 - Admin book listing, filtering, creation and update APIs
 - Active/current-version filtering for retrieval-facing book discovery
+
+
+## Phase 6 — NCERT Ingestion
+
+Implemented secure PDF ingestion foundation:
+- PDF MIME/extension and configurable size validation
+- SHA-256 document deduplication
+- Safe hash-based document storage
+- PDF text extraction and normalization
+- Heading/chapter/section structure detection
+- Hierarchical parent/child semantic chunking with bounded word sizes and overlap
+- MongoDB chunk persistence with page, heading, version and source metadata
+- Redis-backed ingestion queue and dedicated worker
+- Ingestion job progress/status tracking
+- Retry and cancellation APIs
+- Docker shared document volume for backend and ingestion worker
+
+Large document parsing and chunk creation are performed by the worker boundary rather than inside the API request lifecycle.
