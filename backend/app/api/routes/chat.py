@@ -1,0 +1,86 @@
+from fastapi import APIRouter, Depends, HTTPException, Query
+
+from app.api.deps.auth import get_current_user
+from app.models.chat import ChatMessage, ChatSession
+from app.schemas.chat import (
+    ChatHistoryResponse,
+    ChatMessageRequest,
+    ChatMessageResponse,
+    ChatSessionCreate,
+    ChatSessionResponse,
+    ChatSessionUpdate,
+    CitationResponse,
+    FeedbackRequest,
+)
+from app.services.chat import ChatService
+
+router = APIRouter(prefix="/chat", tags=["chat"])
+
+
+def session_response(item: ChatSession) -> ChatSessionResponse:
+    return ChatSessionResponse(
+        id=str(item.id), title=item.title, language=item.language,
+        class_level=item.class_level, subject=item.subject, status=item.status,
+        last_message_at=item.last_message_at, created_at=item.created_at, updated_at=item.updated_at,
+    )
+
+
+def message_response(item: ChatMessage) -> ChatMessageResponse:
+    return ChatMessageResponse(
+        id=str(item.id), role=item.role.value, content=item.content,
+        status=item.status.value, sequence=item.sequence, grounded=item.grounded,
+        citations=[CitationResponse(**c) for c in item.citations],
+        created_at=item.created_at,
+    )
+
+
+@router.post("/sessions", response_model=ChatSessionResponse)
+async def create_session(data: ChatSessionCreate, current_user=Depends(get_current_user)):
+    return session_response(await ChatService().create_session(str(current_user.id), data))
+
+
+@router.get("/sessions", response_model=list[ChatSessionResponse])
+async def list_sessions(current_user=Depends(get_current_user), page: int = Query(1, ge=1), page_size: int = Query(20, ge=1, le=100)):
+    skip=(page-1)*page_size
+    items=await ChatSession.find(ChatSession.user_id == str(current_user.id)).sort(-ChatSession.updated_at).skip(skip).limit(page_size).to_list()
+    return [session_response(x) for x in items]
+
+
+@router.patch("/sessions/{session_id}", response_model=ChatSessionResponse)
+async def update_session(session_id: str, data: ChatSessionUpdate, current_user=Depends(get_current_user)):
+    service=ChatService()
+    session=await service.get_session(str(current_user.id), session_id)
+    if not session: raise HTTPException(404, "Chat session not found")
+    for key,value in data.model_dump(exclude_unset=True).items():
+        setattr(session,key,value)
+    session.updated_at=__import__("datetime").datetime.now(__import__("datetime").timezone.utc)
+    await session.save()
+    return session_response(session)
+
+
+@router.get("/sessions/{session_id}/messages", response_model=ChatHistoryResponse)
+async def history(session_id: str, current_user=Depends(get_current_user), page: int=Query(1,ge=1), page_size:int=Query(50,ge=1,le=100)):
+    service=ChatService()
+    session=await service.get_session(str(current_user.id), session_id)
+    if not session: raise HTTPException(404, "Chat session not found")
+    query=ChatMessage.find(ChatMessage.session_id == session.id)
+    total=await query.count()
+    items=await query.sort(+ChatMessage.sequence).skip((page-1)*page_size).limit(page_size).to_list()
+    return ChatHistoryResponse(items=[message_response(x) for x in items],page=page,page_size=page_size,total=total)
+
+
+@router.post("/sessions/{session_id}/messages", response_model=dict)
+async def send_message(session_id: str, data: ChatMessageRequest, current_user=Depends(get_current_user)):
+    service=ChatService()
+    session=await service.get_session(str(current_user.id), session_id)
+    if not session: raise HTTPException(404, "Chat session not found")
+    if session.status.value != "active": raise HTTPException(409, "Chat session is archived")
+    user_message, assistant=await service.send_message(str(current_user.id),session,data.content,data.language)
+    return {"success": True, "user_message": message_response(user_message), "assistant_message": message_response(assistant)}
+
+
+@router.post("/messages/{message_id}/feedback", response_model=dict)
+async def feedback(message_id: str, data: FeedbackRequest, current_user=Depends(get_current_user)):
+    result=await ChatService().feedback(str(current_user.id),message_id,data)
+    if not result: raise HTTPException(404, "Assistant message not found")
+    return {"success": True, "feedback": result.model_dump(mode="json")}
