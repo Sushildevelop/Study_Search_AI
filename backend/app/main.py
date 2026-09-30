@@ -11,6 +11,7 @@ from app.api.routes.me import router as me_router
 from app.api.routes.ncert import router as ncert_router
 from app.api.routes.ncert_ingestion import router as ncert_ingestion_router
 from app.api.routes.staff import router as staff_router
+from app.api.routes.usage import router as usage_router
 from app.core.config import settings
 from app.core.database import close_mongodb
 from app.core.qdrant import close_qdrant
@@ -26,11 +27,7 @@ async def lifespan(app: FastAPI):
 
 
 def create_app() -> FastAPI:
-    app = FastAPI(
-        title=settings.app_name,
-        version=settings.app_version,
-        lifespan=lifespan,
-    )
+    app = FastAPI(title=settings.app_name, version=settings.app_version, lifespan=lifespan)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=[x.strip() for x in settings.cors_origins.split(",") if x.strip()],
@@ -46,6 +43,7 @@ def create_app() -> FastAPI:
     app.include_router(ncert_ingestion_router, prefix="/api/v1")
     app.include_router(staff_router, prefix="/api/v1")
     app.include_router(chat_router, prefix="/api/v1")
+    app.include_router(usage_router, prefix="/api/v1")
     return app
 
 

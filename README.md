@@ -207,3 +207,22 @@ Implemented persistent authenticated chat:
 - archived sessions cannot accept new messages
 
 Streaming transport and daily quota enforcement remain dedicated follow-up work so they can be integrated with the quota/usage architecture cleanly.
+
+
+## Phase 11 — Daily AI Quota and Usage
+
+Implemented customer AI usage controls:
+- Redis-backed atomic daily quota admission with a default limit of 50 AI questions per customer per UTC day
+- Race-safe quota enforcement under concurrent chat requests
+- Quota reset at the next UTC day boundary
+- Quota rejection returns HTTP 429 with used, limit, remaining, and reset timestamp
+- STAFF and ADMIN are not consumed by the customer daily quota
+- Durable AIUsage records for request lifecycle, model, latency, session, and message linkage
+- DailyUserUsage records for usage history and analytics foundations
+- GET /api/v1/usage/me for current quota status
+- GET /api/v1/usage/history for daily usage history
+- Chat responses include current quota information
+- Quota is checked before Agentic RAG execution
+- Fixed the Phase 10 chat route to use the shared current_user dependency
+
+Authentication failures and non-AI profile/history operations do not consume the customer AI quota. Redis is the low-latency enforcement layer while MongoDB stores durable usage analytics.

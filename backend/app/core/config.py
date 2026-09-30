@@ -20,7 +20,7 @@ class Settings(BaseSettings):
     jwt_secret: str = Field(default="change-this-secret-in-production")
     jwt_access_expire_minutes: int = 15
     jwt_refresh_expire_days: int = 30
-    daily_ai_question_limit: int = 50
+    daily_ai_question_limit: int = Field(default=50, ge=0)
     max_upload_size_mb: int = 100
     document_storage_path: str = "./data/documents"
     cors_origins: str = "http://localhost:3000"
