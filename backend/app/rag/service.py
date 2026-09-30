@@ -30,7 +30,7 @@ class RAGService:
         vectors = await self.embedding_service.embed([question])
         if not vectors:
             context = await build_context(question, [])
-            answer = await self.answer_generator.generate(question, context)
+            answer = await self.answer_generator.generate(question, context, language or "en")
             return RAGResponse(answer=answer, grounded=False, citations=[])
 
         points = await search_ncert(
