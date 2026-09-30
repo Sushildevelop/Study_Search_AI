@@ -4,5 +4,6 @@ from app.models.auth import (
     Permission,
     RefreshTokenSession,
     Role,
+    UserSession,
     User,
 )
