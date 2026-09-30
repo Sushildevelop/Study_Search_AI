@@ -30,7 +30,7 @@ def message_response(item: ChatMessage) -> ChatMessageResponse:
 
 @router.get("/languages", response_model=SupportedLanguagesResponse)
 async def supported_languages():
-    return SupportedLanguagesResponse(languages=list(SupportedLanguage), default=SupportedLanguage.ENGLISH)
+    return SupportedLanguagesResponse(languages=list(SupportedLanguage), default=SupportedLanguage.AUTO)
 
 
 @router.post("/sessions", response_model=ChatSessionResponse)
