@@ -16,6 +16,7 @@ def test_access_token_contains_required_claims(monkeypatch):
     token = security.create_access_token("user-1", "CUSTOMER", "session-1")
     payload = security.decode_token(token, "access")
     assert payload["sub"] == "user-1"
+    assert payload["role"] == "CUSTOMER"
     assert payload["sid"] == "session-1"
     assert payload["type"] == "access"
     for claim in ("iat", "exp", "jti"):
@@ -24,6 +25,6 @@ def test_access_token_contains_required_claims(monkeypatch):
 
 def test_token_type_is_enforced(monkeypatch):
     monkeypatch.setattr(security.settings, "jwt_secret", "x" * 64)
-    token, _ = security.create_refresh_token("user-1", "session-1", "family-1")
+    token, _ = security.create_refresh_token("user-1", "session-1")
     with pytest.raises(jwt.InvalidTokenError):
         security.decode_token(token, "access")

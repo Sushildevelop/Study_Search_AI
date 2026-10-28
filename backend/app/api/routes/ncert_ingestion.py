@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 from beanie import PydanticObjectId
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 
-from app.core.permissions import require_permission
+from app.api.dependencies import require_permission
 from app.ingestion.file_validation import validate_file_metadata
 from app.models.auth import User
 from app.ingestion.storage import save_document

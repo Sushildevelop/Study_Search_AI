@@ -1,17 +1,27 @@
-fastapi>=0.116,<1.0
-uvicorn[standard]>=0.35,<1.0
-beanie>=1.30,<2.0
-motor>=3.7,<4.0
-pydantic>=2.11,<3.0
-pydantic-settings>=2.10,<3.0
-openai>=1.100,<2.0
-qdrant-client>=1.15,<2.0
-redis>=6.4,<7.0
-httpx>=0.28,<1.0
-python-multipart>=0.0.20,<1.0
-PyJWT>=2.10,<3.0
-argon2-cffi>=25.1,<26.0
-email-validator>=2.3,<3.0
-pypdf>=5.9,<6.0
-pytest>=8.4,<9.0
-pytest-asyncio>=1.1,<2.0
+# --- Web framework ---
+fastapi>=0.116,<1.0                # API framework
+uvicorn[standard]>=0.35,<1.0       # ASGI server
+python-multipart>=0.0.20,<1.0      # Multipart form parsing (NCERT PDF uploads)
+
+# --- Settings & validation ---
+pydantic>=2.11,<3.0                # Request/response models
+pydantic-settings>=2.10,<3.0       # Settings from environment / .env
+email-validator>=2.3,<3.0          # EmailStr validation
+
+# --- Databases ---
+beanie>=1.30,<2.0                  # MongoDB ODM
+motor>=3.7,<4.0                    # Async MongoDB driver (used by Beanie)
+pymongo>=4.9,<5.0                  # Index models and DuplicateKeyError, imported directly
+redis>=6.4,<7.0                    # Rate limiting, quotas, caching, job queue
+qdrant-client>=1.15,<2.0           # Vector search for NCERT chunks
+
+# --- AI & content ---
+openai>=1.100,<2.0                 # Chat and embeddings
+pypdf>=5.9,<6.0                    # NCERT PDF text extraction
+
+# --- Security ---
+PyJWT>=2.10,<3.0                   # Access/refresh tokens
+argon2-cffi>=25.1,<26.0            # Password hashing
+
+# --- HTTP client ---
+httpx>=0.28,<1.0                   # Razorpay and YouTube API calls

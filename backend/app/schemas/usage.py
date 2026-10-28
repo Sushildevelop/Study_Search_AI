@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 
 from pydantic import BaseModel, Field
 
@@ -11,7 +11,7 @@ class UsageStatusResponse(BaseModel):
 
 
 class UsageHistoryItem(BaseModel):
-    usage_date: str
+    usage_date: date
     used: int
     limit: int
 

@@ -1,0 +1,6 @@
+-r requirements.txt                # Everything the app needs at runtime
+
+# --- Testing ---
+pytest>=8.4,<9.0                   # Test runner
+pytest-asyncio>=1.1,<2.0           # Async tests (asyncio_mode = auto)
+mongomock-motor>=0.0.36,<1.0       # In-memory MongoDB for integration tests

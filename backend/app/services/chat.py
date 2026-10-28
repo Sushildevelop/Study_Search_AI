@@ -2,6 +2,7 @@ import time
 from datetime import datetime, timezone
 
 from beanie import PydanticObjectId
+from pymongo.errors import DuplicateKeyError
 
 from app.agents.orchestrator import AgenticRAGOrchestrator
 from app.core.config import settings
@@ -72,10 +73,16 @@ class ChatService:
         if not message:
             return None
         existing = await MessageFeedback.find_one(MessageFeedback.message_id == message.id, MessageFeedback.user_id == user_id)
-        if existing:
-            existing.value, existing.reason, existing.comment = data.value, data.reason, data.comment
-            await existing.save()
-            return existing
-        feedback = MessageFeedback(message_id=message.id, session_id=message.session_id, user_id=user_id, value=data.value, reason=data.reason, comment=data.comment)
-        await feedback.insert()
-        return feedback
+        if not existing:
+            feedback = MessageFeedback(message_id=message.id, session_id=message.session_id, user_id=user_id, value=data.value, reason=data.reason, comment=data.comment)
+            try:
+                await feedback.insert()
+                return feedback
+            except DuplicateKeyError:
+                # A parallel request rated the message first; update that rating instead.
+                existing = await MessageFeedback.find_one(MessageFeedback.message_id == message.id, MessageFeedback.user_id == user_id)
+                if existing is None:
+                    raise
+        existing.value, existing.reason, existing.comment = data.value, data.reason, data.comment
+        await existing.save()
+        return existing

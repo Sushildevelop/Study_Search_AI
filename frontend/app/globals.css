@@ -1,2 +1,12 @@
 @import "tailwindcss";
 :root{color-scheme:dark}*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;min-height:100vh;background:#040b14;color:#f8fafc;font-family:Arial,Helvetica,sans-serif}button,select,textarea{font:inherit}::selection{background:rgba(103,232,249,.25)}
+
+/* Billing: rotating gradient border for the featured plan, and loading shimmer. */
+@property --ring-angle{syntax:"<angle>";initial-value:0deg;inherits:false}
+.glow-border{position:relative;isolation:isolate}
+.glow-border::before{content:"";position:absolute;inset:-1px;z-index:-1;border-radius:inherit;padding:1px;background:conic-gradient(from var(--ring-angle),rgba(103,232,249,.9),rgba(129,140,248,.55),rgba(103,232,249,.08) 40%,rgba(103,232,249,.08) 60%,rgba(167,139,250,.6),rgba(103,232,249,.9));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:ring-spin 6s linear infinite}
+@keyframes ring-spin{to{--ring-angle:360deg}}
+.shimmer{position:relative;overflow:hidden;background:rgba(255,255,255,.04)}
+.shimmer::after{content:"";position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(90deg,transparent,rgba(255,255,255,.06),transparent);animation:shimmer 1.6s infinite}
+@keyframes shimmer{to{transform:translateX(100%)}}
+@media (prefers-reduced-motion:reduce){.glow-border::before,.shimmer::after{animation:none}}

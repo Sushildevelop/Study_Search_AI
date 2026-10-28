@@ -1,3 +1,5 @@
+# Run every command with the production env file, which also fills the ${...} values below:
+#   docker compose --env-file backend/.env.prod -f docker-compose.prod.yml up -d --build
 services:
   mongodb:
     image: mongo:8.0
@@ -9,7 +11,7 @@ services:
       - mongodb_data:/data/db
     expose: ["27017"]
     healthcheck:
-      test: ["CMD-SHELL", "mongosh --quiet -u \"${MONGO_INITDB_ROOT_USERNAME}\" -p \"${MONGO_INITDB_ROOT_PASSWORD}\" --authenticationDatabase admin --eval 'db.adminCommand({ ping: 1 }).ok' | grep 1"]
+      test: ["CMD-SHELL", "mongosh --quiet -u \"$${MONGO_INITDB_ROOT_USERNAME}\" -p \"$${MONGO_INITDB_ROOT_PASSWORD}\" --authenticationDatabase admin --eval 'db.adminCommand({ ping: 1 }).ok' | grep 1"]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -51,7 +53,6 @@ services:
       QDRANT_URL: http://qdrant:6333
       REDIS_URL: redis://redis:6379/0
       APP_ENV: production
-      DEBUG: "false"
     expose: ["8000"]
     volumes: [ncert_documents:/app/data/documents]
     depends_on:
@@ -70,12 +71,25 @@ services:
       QDRANT_URL: http://qdrant:6333
       REDIS_URL: redis://redis:6379/0
       APP_ENV: production
-      DEBUG: "false"
     volumes: [ncert_documents:/app/data/documents]
     depends_on:
       mongodb: {condition: service_healthy}
       qdrant: {condition: service_healthy}
       redis: {condition: service_healthy}
+
+  billing-worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.worker.prod
+    restart: unless-stopped
+    command: ["python", "-m", "app.workers.billing_worker"]
+    env_file: [./backend/.env.prod]
+    environment:
+      MONGODB_URI: mongodb://${MONGO_ROOT_USERNAME}:${MONGO_ROOT_PASSWORD}@mongodb:27017/${MONGODB_DATABASE:-studysearch_ai}?authSource=admin
+      REDIS_URL: redis://redis:6379/0
+      APP_ENV: production
+    depends_on:
+      mongodb: {condition: service_healthy}
 
   frontend:
     build:

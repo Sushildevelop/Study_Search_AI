@@ -14,13 +14,13 @@ Liveness only confirms the API process. Readiness checks its required dependenci
 ## Backend logs
 
 ```bash
-docker compose -f docker-compose.prod.yml logs -f backend
+docker compose --env-file backend/.env.prod -f docker-compose.prod.yml logs -f backend
 ```
 
 ## Ingestion worker
 
 ```bash
-docker compose -f docker-compose.prod.yml logs -f ncert-ingestion-worker
+docker compose --env-file backend/.env.prod -f docker-compose.prod.yml logs -f ncert-ingestion-worker
 ```
 
 Use the ingestion APIs to inspect job state, progress, failures, retry, and cancellation behavior.

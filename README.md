@@ -95,26 +95,32 @@ Kafka is deliberately not part of the current architecture. The platform uses Re
 studysearch-ai/
 ├── backend/
 │   ├── app/
-│   │   ├── api/
-│   │   ├── core/
-│   │   ├── models/
-│   │   ├── schemas/
-│   │   ├── services/
-│   │   ├── repositories/
-│   │   ├── workers/
+│   │   ├── api/            # FastAPI routers (thin: auth, rate limits, request/response mapping)
+│   │   ├── core/           # Config, database, security, permissions, rate limiting, clients
+│   │   ├── models/         # Beanie documents
+│   │   ├── schemas/        # Pydantic request/response models
+│   │   ├── services/       # Use cases: auth, billing, chat, usage, users, email, audit
+│   │   ├── agents/         # Agentic RAG orchestration
+│   │   ├── rag/            # Retrieval, grading and grounded generation
+│   │   ├── ingestion/      # NCERT PDF parsing and chunking pipeline
+│   │   ├── embeddings/     # Embedding providers and Qdrant indexing
+│   │   ├── animation/      # Visual explanation specs, generator and renderer payloads
+│   │   ├── youtube/        # Educational video recommendations
+│   │   ├── workers/        # Background workers (ingestion, billing reconcile)
+│   │   ├── cli.py          # Admin and billing commands
 │   │   └── main.py
 │   ├── tests/
+│   │   ├── unit/           # Isolated tests, grouped by domain
+│   │   └── integration/    # API flows against in-memory infrastructure
 │   ├── .env.example
 │   ├── requirements.txt
 │   ├── Dockerfile.prod
 │   └── Dockerfile.worker.prod
 │
 ├── frontend/
-│   ├── app/
-│   ├── components/
-│   ├── lib/
-│   ├── hooks/
-│   ├── types/
+│   ├── app/                # Next.js routes (auth, dashboard, account, pricing, billing, staff, admin)
+│   ├── components/         # UI grouped by feature: ui, layout, auth, billing, admin, marketing
+│   ├── lib/                # API client and per-domain modules (auth, billing, usage, hooks)
 │   ├── public/
 │   ├── Dockerfile.prod
 │   └── package.json
@@ -127,6 +133,7 @@ studysearch-ai/
 │   ├── architecture.md
 │   ├── api.md
 │   ├── security.md
+│   ├── payments.md
 │   ├── ncert-pipeline.md
 │   ├── rag.md
 │   ├── deployment.md
@@ -629,6 +636,7 @@ http://localhost:8000/api/v1/health/ready
 
 ```bash
 cd frontend
+cp .env.example .env.local   # defaults work as they are; proxies /api to localhost:8000
 npm install
 npm run dev
 ```
@@ -680,7 +688,7 @@ Authentication
 └── refresh token configuration
 ```
 
-Use `backend/.env.example` as the source of required variable names.
+Use `backend/.env.example` (development) and `backend/.env.prod.example` (production) as the reference for every variable; each one is commented. The web app's variables are in `frontend/.env.example`.
 
 ---
 
@@ -749,12 +757,12 @@ Example:
 cp backend/.env.prod.example backend/.env.prod
 ```
 
-Configure all production secrets and public URLs, then provide TLS certificates through the deployment configuration.
+Change every value marked `[REQUIRED]` in `backend/.env.prod`, then provide TLS certificates through the deployment configuration. Always pass `--env-file backend/.env.prod`: it also supplies the MongoDB credentials and build settings that `docker-compose.prod.yml` substitutes.
 
 Start:
 
 ```bash
-docker compose -f docker-compose.prod.yml up -d --build
+docker compose --env-file backend/.env.prod -f docker-compose.prod.yml up -d --build
 ```
 
 Production deployment is not considered complete until infrastructure-specific backups, monitoring, load validation, TLS management, and deployment verification have been performed.
@@ -879,6 +887,7 @@ NCERT tutoring, YouTube discovery, animation generation, authentication, quotas,
 | [`docs/architecture.md`](docs/architecture.md) | System architecture and data flow |
 | [`docs/api.md`](docs/api.md) | API surface and request behavior |
 | [`docs/security.md`](docs/security.md) | Authentication, authorization, AI and application security |
+| [`docs/payments.md`](docs/payments.md) | Plans, Razorpay subscriptions, webhooks and the billing runbook |
 | [`docs/ncert-pipeline.md`](docs/ncert-pipeline.md) | PDF ingestion, chunking, embeddings and indexing |
 | [`docs/rag.md`](docs/rag.md) | RAG orchestration, grounding and citations |
 | [`docs/deployment.md`](docs/deployment.md) | Docker production topology and deployment |

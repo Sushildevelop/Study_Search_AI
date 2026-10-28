@@ -52,6 +52,8 @@ async def index_document_chunks(document_id: str) -> int:
                 },
             )
         )
+    # Drop the document's previous vectors first, so re-indexing never leaves stale or orphaned points.
+    await index.delete_document_chunks(document_id)
     await index.upsert_chunks(points)
     await NCERTChunk.find(NCERTChunk.document_id == document_id).update_many({"$set": {"embedding_model": settings.openai_embedding_model}})
     return len(points)

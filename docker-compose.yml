@@ -38,7 +38,10 @@ services:
     env_file: [./backend/.env]
     ports: ["8000:8000"]
     environment:
-      BACKEND_WORKERS: ${BACKEND_WORKERS:-4}
+      # backend/.env points at localhost for running the API on the host; containers use service names.
+      MONGODB_URI: mongodb://mongodb:27017
+      QDRANT_URL: http://qdrant:6333
+      REDIS_URL: redis://redis:6379/0
     volumes: ["ncert_documents:/app/data/documents"]
     depends_on:
       mongodb:
@@ -53,6 +56,11 @@ services:
     restart: unless-stopped
     env_file: [./backend/.env]
     command: ["python", "-m", "app.workers.ncert_ingestion_worker"]
+    environment:
+      # backend/.env points at localhost for running the API on the host; containers use service names.
+      MONGODB_URI: mongodb://mongodb:27017
+      QDRANT_URL: http://qdrant:6333
+      REDIS_URL: redis://redis:6379/0
     volumes: ["ncert_documents:/app/data/documents"]
     depends_on:
       mongodb:

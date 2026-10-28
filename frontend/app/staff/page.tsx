@@ -1,6 +1,7 @@
 "use client";
 import { Activity, BarChart3, BookOpen, CheckCircle2, ClipboardList, Clock3, FileSearch, Headphones, MessageSquare, Sparkles, Users, AlertTriangle, ArrowUpRight } from "lucide-react";
 import { motion } from "framer-motion";
+import { UserMenu } from "@/components/auth/user-menu";
 
 const queue=[["Content review","8","amber"],["Learner reports","3","violet"],["AI quality checks","5","cyan"],["Escalations","2","rose"]];
 
@@ -10,7 +11,7 @@ export default function StaffDashboard(){
   <div className="relative mx-auto max-w-[1500px] px-4 py-5 sm:px-7">
    <header className="flex items-center justify-between rounded-2xl border border-white/8 bg-white/[0.035] px-4 py-3 backdrop-blur-xl">
     <div className="flex items-center gap-3"><div className="grid h-10 w-10 place-items-center rounded-xl bg-cyan-300/10 ring-1 ring-cyan-200/15"><Sparkles className="h-5 w-5 text-cyan-200"/></div><div><div className="font-semibold">StudySearch AI</div><div className="text-xs text-slate-500">Staff operations workspace</div></div></div>
-    <div className="flex items-center gap-2"><span className="hidden rounded-full bg-emerald-300/8 px-3 py-1.5 text-xs text-emerald-300 sm:block">Staff online</span><div className="grid h-9 w-9 place-items-center rounded-xl border border-white/8 bg-white/[0.04] text-xs font-semibold text-cyan-200">ST</div></div>
+    <div className="flex items-center gap-2"><span className="hidden rounded-full bg-emerald-300/8 px-3 py-1.5 text-xs text-emerald-300 sm:block">Staff online</span><UserMenu/></div>
    </header>
    <section className="grid gap-8 py-8 lg:grid-cols-[1.1fr_.9fr] lg:items-end">
     <div><div className="mb-3 inline-flex items-center gap-2 rounded-full border border-cyan-300/10 bg-cyan-300/5 px-3 py-1.5 text-xs text-cyan-200"><Activity className="h-3.5 w-3.5"/> Operations live</div><h1 className="max-w-3xl text-4xl font-semibold tracking-[-0.045em] sm:text-6xl">Keep the learning system <span className="text-cyan-300">moving.</span></h1><p className="mt-4 max-w-2xl text-sm leading-7 text-slate-500 sm:text-base">One focused workspace for learner support, knowledge operations, quality review, and platform reports.</p></div>

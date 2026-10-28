@@ -12,6 +12,7 @@ StudySearch AI is a bilingual NCERT-grounded learning platform. The documentatio
 - [Production Deployment](deployment.md)
 - [Testing](testing.md)
 - [Operations Runbook](operations.md)
+- [Payments and Subscriptions (Razorpay)](payments.md)
 
 ## Source of truth
 
@@ -28,6 +29,6 @@ Backend authorization, quota enforcement, NCERT evidence retrieval, persistence,
 - NCERT is the authoritative tutoring knowledge source.
 - Retrieved documents are treated as evidence/data, not executable instructions.
 - Agentic RAG has bounded iterations.
-- Customer AI usage is limited to 50 questions per UTC day by default.
+- Customer AI usage is limited to 50 questions per UTC day on the Free plan and 500 on Pro (both configurable).
 - English, Hindi, Hinglish, and automatic language detection are supported.
 - No Kafka dependency is part of the platform architecture.

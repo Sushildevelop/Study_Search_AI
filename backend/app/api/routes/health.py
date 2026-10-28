@@ -1,8 +1,8 @@
 from fastapi import APIRouter
 
 from app.core.database import connect_mongodb
-from app.core.qdrant import connect_qdrant
-from app.core.redis import connect_redis
+from app.core.qdrant import ping_qdrant
+from app.core.redis import ping_redis
 
 router = APIRouter(tags=["Health"])
 
@@ -16,8 +16,8 @@ async def health() -> dict[str, object]:
 async def readiness() -> dict[str, object]:
     checks: dict[str, str] = {}
     checks["mongodb"] = await _run_check(connect_mongodb)
-    checks["redis"] = await _run_check(connect_redis)
-    checks["qdrant"] = await _run_check(connect_qdrant)
+    checks["redis"] = await _run_check(ping_redis)
+    checks["qdrant"] = await _run_check(ping_qdrant)
     ready = all(value == "ok" for value in checks.values())
     return {
         "success": ready,

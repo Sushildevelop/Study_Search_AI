@@ -1,24 +1,28 @@
 "use client";
 import { useState } from "react";
-import { Activity, AlertTriangle, BookOpen, ChevronDown, Database, FileText, LayoutDashboard, Search, ShieldCheck, Sparkles, Users, UserCog, ArrowUpRight } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { UserMenu } from "@/components/auth/user-menu";
+import { Activity, AlertTriangle, BookOpen, ChevronDown, CreditCard, Database, FileText, LayoutDashboard, Search, ShieldCheck, Sparkles, Users, ArrowUpRight } from "lucide-react";
 import { motion } from "framer-motion";
 
-const nav=[["Overview",LayoutDashboard],["Users",Users],["NCERT Library",BookOpen],["AI Usage",Activity],["Audit Logs",ShieldCheck],["System",Database]] as const;
+const nav=[["Overview",LayoutDashboard],["Users",Users],["NCERT Library",BookOpen],["AI Usage",Activity],["Billing",CreditCard],["Audit Logs",ShieldCheck],["System",Database]] as const;
+const navRoutes:Record<string,string>={Users:"/admin/users",Billing:"/admin/billing"};
 
 export default function AdminDashboard(){
  const [active,setActive]=useState("Overview");
+ const router=useRouter();
  return <main className="min-h-screen bg-[#050912] text-slate-100">
   <div className="fixed inset-0 -z-0 bg-[radial-gradient(circle_at_80%_0%,rgba(56,189,248,.09),transparent_28%),radial-gradient(circle_at_10%_80%,rgba(129,140,248,.08),transparent_24%)]"/>
   <div className="relative flex min-h-screen">
    <aside className="hidden w-72 border-r border-white/8 bg-black/15 px-4 py-5 lg:block">
     <div className="mb-8 flex items-center gap-3 px-2"><div className="grid h-11 w-11 place-items-center rounded-2xl bg-cyan-300/10 ring-1 ring-cyan-200/15"><Sparkles className="h-5 w-5 text-cyan-200"/></div><div><div className="font-semibold">StudySearch AI</div><div className="text-xs text-slate-500">Admin control center</div></div></div>
-    <nav className="space-y-1">{nav.map(([label,Icon])=><button key={label} onClick={()=>setActive(label)} className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm transition ${active===label?"bg-cyan-300/10 text-cyan-100 ring-1 ring-cyan-300/10":"text-slate-500 hover:bg-white/[0.04] hover:text-slate-200"}`}><Icon className="h-4.5 w-4.5"/>{label}</button>)}</nav>
+    <nav className="space-y-1">{nav.map(([label,Icon])=><button key={label} onClick={()=>navRoutes[label]?router.push(navRoutes[label]):setActive(label)} className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm transition ${active===label?"bg-cyan-300/10 text-cyan-100 ring-1 ring-cyan-300/10":"text-slate-500 hover:bg-white/[0.04] hover:text-slate-200"}`}><Icon className="h-4.5 w-4.5"/>{label}</button>)}</nav>
     <div className="mt-8 rounded-2xl border border-amber-300/10 bg-amber-300/[0.035] p-4"><div className="flex items-center gap-2 text-xs font-medium text-amber-200"><AlertTriangle className="h-4 w-4"/> Attention</div><p className="mt-2 text-xs leading-5 text-slate-500">Review failed NCERT ingestion jobs and suspended users from the operations queue.</p></div>
    </aside>
    <section className="min-w-0 flex-1">
     <header className="sticky top-0 z-20 flex items-center justify-between border-b border-white/8 bg-[#050912]/85 px-4 py-4 backdrop-blur-xl sm:px-7">
       <div><div className="text-xs uppercase tracking-[0.18em] text-slate-600">Control center</div><h1 className="mt-1 text-xl font-semibold tracking-tight sm:text-2xl">{active}</h1></div>
-      <div className="flex items-center gap-2"><button className="hidden rounded-xl border border-white/8 bg-white/[0.03] px-3 py-2 text-sm text-slate-300 sm:flex sm:items-center sm:gap-2"><Search className="h-4 w-4"/> Search</button><div className="grid h-10 w-10 place-items-center rounded-xl border border-white/10 bg-white/[0.04]"><UserCog className="h-4 w-4 text-cyan-200"/></div></div>
+      <div className="flex items-center gap-2"><button className="hidden rounded-xl border border-white/8 bg-white/[0.03] px-3 py-2 text-sm text-slate-300 sm:flex sm:items-center sm:gap-2"><Search className="h-4 w-4"/> Search</button><UserMenu/></div>
     </header>
     <div className="mx-auto max-w-[1500px] px-4 py-6 sm:px-7">
       <section className="rounded-[28px] border border-white/10 bg-white/[0.035] p-5 shadow-2xl shadow-cyan-950/10 sm:p-7">

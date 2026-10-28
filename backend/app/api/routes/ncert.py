@@ -1,8 +1,9 @@
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from pymongo.errors import DuplicateKeyError
 
-from app.core.permissions import require_permission
+from app.api.dependencies import require_permission
 from app.models.auth import User
 from app.models.ncert import NCERTBook, NCERTContentStatus
 from app.schemas.ncert import NCERTBookCreate, NCERTBookResponse, NCERTBookUpdate, NCERTListResponse
@@ -50,8 +51,11 @@ async def create_book(data: NCERTBookCreate, user: User = Depends(require_permis
     if existing:
         raise HTTPException(status_code=409, detail="NCERT book version already exists")
     book = NCERTBook(**data.model_dump(), created_at=datetime.now(timezone.utc), updated_at=datetime.now(timezone.utc))
-    book.created_at = datetime.now(timezone.utc)
-    await book.insert()
+    try:
+        await book.insert()
+    except DuplicateKeyError:
+        # Lost a race with a parallel create of the same code and version.
+        raise HTTPException(status_code=409, detail="NCERT book version already exists") from None
     return to_response(book)
 
 
@@ -61,8 +65,6 @@ async def update_book(book_id: str, data: NCERTBookUpdate, _: User = Depends(req
     if not book:
         raise HTTPException(status_code=404, detail="NCERT book not found")
     for key, value in data.model_dump(exclude_unset=True).items():
-        if key == "status":
-            value = NCERTContentStatus(value)
         setattr(book, key, value)
     book.updated_at = datetime.now(timezone.utc)
     await book.save()

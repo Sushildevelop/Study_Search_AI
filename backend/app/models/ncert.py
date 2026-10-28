@@ -3,6 +3,9 @@ from enum import Enum
 
 from beanie import Document, PydanticObjectId
 from pydantic import Field
+from pymongo import ASCENDING, IndexModel
+
+from app.core.clock import utc_now
 
 
 class NCERTContentStatus(str, Enum):
@@ -38,8 +41,8 @@ class NCERTBook(Document):
     version: str
     status: NCERTContentStatus = NCERTContentStatus.ACTIVE
     is_current_version: bool = True
-    created_at: datetime = Field(default_factory=datetime.utcnow)
-    updated_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=utc_now)
+    updated_at: datetime = Field(default_factory=utc_now)
 
     class Settings:
         name = "ncert_books"
@@ -50,7 +53,8 @@ class NCERTBook(Document):
             "language",
             "status",
             "is_current_version",
-            [("code", 1), ("version", 1)],
+            # A book code exists once per version.
+            IndexModel([("code", ASCENDING), ("version", ASCENDING)], unique=True),
         ]
 
 
@@ -61,8 +65,8 @@ class NCERTChapter(Document):
     slug: str
     sequence: int = Field(ge=0)
     status: NCERTContentStatus = NCERTContentStatus.ACTIVE
-    created_at: datetime = Field(default_factory=datetime.utcnow)
-    updated_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=utc_now)
+    updated_at: datetime = Field(default_factory=utc_now)
 
     class Settings:
         name = "ncert_chapters"
@@ -77,8 +81,8 @@ class NCERTSection(Document):
     sequence: int = Field(ge=0)
     heading_level: int = Field(default=1, ge=1, le=6)
     status: NCERTContentStatus = NCERTContentStatus.ACTIVE
-    created_at: datetime = Field(default_factory=datetime.utcnow)
-    updated_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=utc_now)
+    updated_at: datetime = Field(default_factory=utc_now)
 
     class Settings:
         name = "ncert_sections"
@@ -98,8 +102,8 @@ class NCERTDocument(Document):
     ingestion_status: IngestionStatus = IngestionStatus.PENDING
     status: NCERTContentStatus = NCERTContentStatus.ACTIVE
     uploaded_by: str | None = None
-    created_at: datetime = Field(default_factory=datetime.utcnow)
-    updated_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=utc_now)
+    updated_at: datetime = Field(default_factory=utc_now)
 
     class Settings:
         name = "ncert_documents"
@@ -108,6 +112,8 @@ class NCERTDocument(Document):
             "chapter_id",
             "section_id",
             "content_hash",
+            # Duplicate-upload check: the same file for the same book.
+            [("book_id", 1), ("content_hash", 1)],
             "document_version",
             "ingestion_status",
             "status",
@@ -115,6 +121,7 @@ class NCERTDocument(Document):
 
 
 class NCERTChunk(Document):
+    # Stable id derived from the document id and position; also the source of the Qdrant point id.
     chunk_id: str
     book_id: PydanticObjectId
     chapter_id: PydanticObjectId | None = None
@@ -139,8 +146,8 @@ class NCERTChunk(Document):
     document_version: str
     status: NCERTContentStatus = NCERTContentStatus.ACTIVE
     metadata: dict = Field(default_factory=dict)
-    created_at: datetime = Field(default_factory=datetime.utcnow)
-    updated_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=utc_now)
+    updated_at: datetime = Field(default_factory=utc_now)
 
     class Settings:
         name = "ncert_chunks"
@@ -173,8 +180,8 @@ class IngestionJob(Document):
     requested_by: str | None = None
     started_at: datetime | None = None
     completed_at: datetime | None = None
-    created_at: datetime = Field(default_factory=datetime.utcnow)
-    updated_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=utc_now)
+    updated_at: datetime = Field(default_factory=utc_now)
 
     class Settings:
         name = "ingestion_jobs"

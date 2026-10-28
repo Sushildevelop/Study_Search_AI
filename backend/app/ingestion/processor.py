@@ -42,7 +42,8 @@ async def process_ingestion_job(job_id: str) -> None:
             records.append(
                 NCERTChunk(
                     id=chunk_object_id,
-                    chunk_id=sha256(f"{document.content_hash}:{draft.sequence}:{draft.content}".encode()).hexdigest(),
+                    # Keyed by the document id, so the same PDF uploaded to two books never shares chunk or vector ids.
+                    chunk_id=sha256(f"{document.id}:{draft.sequence}:{draft.content}".encode()).hexdigest(),
                     book_id=book.id,
                     document_id=document.id,
                     chunk_type=ChunkType(draft.chunk_type),

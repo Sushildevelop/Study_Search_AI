@@ -1,12 +1,26 @@
-from datetime import datetime, timezone
+from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, Query, Response, status
 
-from app.core.permissions import require_permission
-from app.models.auth import AuditLog, RefreshTokenSession, RoleName, User, UserSession, UserStatus
-from app.schemas.user_management import UserAdminUpdate, UserListResponse, UserResponse
+from app.api.dependencies import client_info, require_permission
+from app.core.clock import utc_now
+from app.core.exceptions import NotFoundError
+from app.models.auth import AuditLog, RoleName, User, UserSession, UserStatus
+from app.schemas.auth import UserResponse
+from app.schemas.user_management import (
+    StaffCreateRequest,
+    StaffCreateResponse,
+    UserAdminUpdate,
+    UserListResponse,
+)
+from app.services import users as user_service
+from app.services.audit import record_audit
+from app.services.auth.context import ClientInfo
+from app.services.auth.sessions import revoke_session as revoke_user_session
 
 router = APIRouter(prefix="/admin", tags=["Admin"])
+
+Client = Annotated[ClientInfo, Depends(client_info)]
 
 
 @router.get("/access-check")
@@ -21,45 +35,40 @@ async def list_users(
     page_size: int = Query(25, ge=1, le=100),
     role: RoleName | None = None,
     status: UserStatus | None = None,
+    q: str | None = Query(None, max_length=120),
 ):
-    filters = []
-    if role:
-        filters.append(User.role_name == role)
-    if status:
-        filters.append(User.status == status)
-    query = User.find(*filters) if filters else User.find_all()
-    total = await query.count()
-    users = await query.sort(-User.created_at).skip((page - 1) * page_size).limit(page_size).to_list()
+    users, total = await user_service.list_users(page=page, page_size=page_size, role=role, status=status, search=q)
     return UserListResponse(items=[UserResponse.from_user(user) for user in users], page=page, page_size=page_size, total=total)
+
+
+@router.post("/staff", response_model=StaffCreateResponse, status_code=status.HTTP_201_CREATED)
+async def create_staff(
+    data: StaffCreateRequest,
+    client: Client,
+    admin: User = Depends(require_permission("users:manage")),
+):
+    user, temporary_password = await user_service.create_staff(data, admin, client)
+    return StaffCreateResponse(user=UserResponse.from_user(user), temporary_password=temporary_password)
 
 
 @router.patch("/users/{user_id}", response_model=UserResponse)
 async def update_user(
     user_id: str,
     data: UserAdminUpdate,
-    _: User = Depends(require_permission("users:manage")),
+    client: Client,
+    admin: User = Depends(require_permission("users:manage")),
 ):
-    user = await User.get(user_id)
-    if not user:
-        raise HTTPException(status_code=404, detail="User not found")
-    if data.role is not None:
-        user.role_name = data.role
-    if data.status is not None:
-        user.status = data.status
-        if data.status != UserStatus.ACTIVE:
-            await UserSession.find(
-                UserSession.user_id == str(user.id),
-                UserSession.revoked_at == None,
-            ).update({"$set": {"revoked_at": datetime.now(timezone.utc)}})
-    if data.full_name is not None:
-        user.full_name = data.full_name.strip()
-    if data.language is not None:
-        user.language = data.language
-    user.updated_at = datetime.now(timezone.utc)
-    await user.save()
-    return UserResponse.from_user(user)
+    return UserResponse.from_user(await user_service.update_user(user_id, data, admin, client))
 
 
+@router.post("/users/{user_id}/sessions/revoke", status_code=status.HTTP_204_NO_CONTENT)
+async def revoke_user_sessions(
+    user_id: str,
+    client: Client,
+    admin: User = Depends(require_permission("users:manage")),
+):
+    await user_service.revoke_all_sessions(user_id, admin, client)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.get("/audit-logs")
@@ -88,29 +97,29 @@ async def overview(_: User = Depends(require_permission("system:read"))):
         "success": True,
         "users": {
             "total": await User.count(),
-            "customers": await User.find(User.role_name == "CUSTOMER").count(),
-            "staff": await User.find(User.role_name == "STAFF").count(),
-            "admins": await User.find(User.role_name == "ADMIN").count(),
+            "customers": await User.find(User.role_name == RoleName.CUSTOMER).count(),
+            "staff": await User.find(User.role_name == RoleName.STAFF).count(),
+            "admins": await User.find(User.role_name == RoleName.ADMIN).count(),
         },
         "sessions": {
             "active": await UserSession.find(
-                UserSession.revoked_at == None,
-                UserSession.expires_at > datetime.now(timezone.utc),
+                UserSession.revoked_at == None,  # noqa: E711
+                UserSession.expires_at > utc_now(),
             ).count()
         },
     }
 
 
-@router.delete("/sessions/{session_id}", status_code=204)
+@router.delete("/sessions/{session_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def revoke_session(
     session_id: str,
-    _: User = Depends(require_permission("users:manage")),
+    client: Client,
+    admin: User = Depends(require_permission("users:manage")),
 ):
     session = await UserSession.find_one(UserSession.session_id == session_id)
-    if session:
-        session.revoked_at = datetime.now(timezone.utc)
-        await session.save()
-        await RefreshTokenSession.find(
-            RefreshTokenSession.session_id == session_id,
-            RefreshTokenSession.revoked_at == None,
-        ).update({"$set": {"revoked_at": datetime.now(timezone.utc)}})
+    if session is None:
+        raise NotFoundError("Session not found.")
+    await revoke_user_session(session_id, reason="admin_revoked")
+    await record_audit("admin.session_revoked", actor_user_id=str(admin.id), target_type="session",
+                       target_id=session_id, ip_address=client.ip_address)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

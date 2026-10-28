@@ -27,4 +27,5 @@ def normalize_language(value: str | None, default: SupportedLanguage = Supported
 
 
 DEFAULT_LANGUAGE = normalize_language(settings.default_language)
-SUPPORTED_LANGUAGES = tuple(normalize_language(item) for item in settings.supported_languages.split(",") if item.strip())
+# dict.fromkeys de-duplicates (unknown entries normalise to English) while keeping the configured order.
+SUPPORTED_LANGUAGES = tuple(dict.fromkeys(normalize_language(item) for item in settings.supported_languages.split(",") if item.strip()))

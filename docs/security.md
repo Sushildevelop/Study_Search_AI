@@ -7,6 +7,11 @@
 - Refresh-token rotation with server-side session records.
 - Refresh-token reuse detection and session-family revocation.
 - Current user/session validation on authenticated requests.
+- Customer email verification with 6-digit one-time codes (HMAC-hashed, 10-minute expiry, 5 attempts, resend cooldown and hourly cap).
+- Password reset by emailed code, exchanged for a single-use 15-minute reset token; resets and changes revoke other sessions and send a notification email.
+- Account lockout after repeated failed sign-ins; sign-in errors and recovery endpoints do not reveal whether an email is registered.
+- Staff and admin accounts are provisioned only by administrators and must replace their temporary password before using anything except their own account endpoints.
+- Security events (sign-in, failures, lockouts, resets, admin changes, refresh-token reuse) are written to the audit log.
 
 ## Authorization
 

@@ -2,7 +2,7 @@
 
 ## Test categories
 
-Phase 20 established automated coverage for:
+Automated coverage includes:
 
 - password hashing and JWT claims,
 - token-type enforcement,
@@ -14,7 +14,21 @@ Phase 20 established automated coverage for:
 - Agentic RAG grounding and retry behavior,
 - grounded-answer safety behavior.
 
-The repository also preserves earlier backend tests.
+- billing state machine, webhook signatures and subscription flows,
+- health and readiness reporting,
+- animation specifications and YouTube query building.
+
+## Layout
+
+```text
+backend/tests/
+├── unit/          # isolated tests grouped by domain: animation, auth, billing, core, ncert,
+│                  # quota, rag, security, youtube
+└── integration/   # API flows on an in-memory MongoDB with fake email and Razorpay
+```
+
+New tests go in the folder for their domain; tests never live inside the `app/` package. Run one group with a
+marker, for example `pytest -m billing`.
 
 ## Run locally
 

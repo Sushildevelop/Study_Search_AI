@@ -26,7 +26,7 @@ async def get_my_usage_history(
     items = await query.skip((page - 1) * page_size).limit(page_size).to_list()
     return UsageHistoryResponse(
         items=[
-            {"usage_date": item.usage_date.isoformat(), "used": item.ai_questions_used, "limit": item.ai_question_limit}
+            {"usage_date": item.usage_date, "used": item.ai_questions_used, "limit": item.ai_question_limit}
             for item in items
         ],
         page=page,

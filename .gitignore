@@ -216,3 +216,11 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Frontend (Node / Next.js)
+node_modules/
+.next/
+*.tsbuildinfo
+.env.local
+# The Python "lib/" rule above must not swallow the frontend's source folder.
+!frontend/lib/

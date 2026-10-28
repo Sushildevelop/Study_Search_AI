@@ -1,7 +1,12 @@
 from pydantic import BaseModel
 
+from app.models.auth import RoleName
 
-class StaffStatusResponse(BaseModel):
-    success: bool
-    role: str
-    capabilities: list[str]
+
+class StaffAccessResponse(BaseModel):
+    success: bool = True
+    role: RoleName
+
+
+class StaffUsersResponse(StaffAccessResponse):
+    message: str

@@ -1,31 +1,16 @@
-from pydantic import BaseModel, Field
+from typing import Literal
+
+from pydantic import BaseModel
 
 from app.models.auth import RoleName, UserStatus
-
-
-class UserResponse(BaseModel):
-    id: str
-    email: str
-    full_name: str
-    role: RoleName
-    status: UserStatus
-    email_verified: bool
-    language: str
-
-    @classmethod
-    def from_user(cls, user):
-        return cls(
-            id=str(user.id), email=user.email, full_name=user.full_name,
-            role=user.role_name, status=user.status,
-            email_verified=user.email_verified, language=user.language,
-        )
+from app.schemas.auth import FullName, Language, NewPassword, NormalizedEmail, UserResponse
 
 
 class UserAdminUpdate(BaseModel):
     role: RoleName | None = None
     status: UserStatus | None = None
-    full_name: str | None = Field(default=None, min_length=2, max_length=120)
-    language: str | None = Field(default=None, min_length=2, max_length=10)
+    full_name: FullName | None = None
+    language: Language | None = None
 
 
 class UserListResponse(BaseModel):
@@ -33,3 +18,18 @@ class UserListResponse(BaseModel):
     page: int
     page_size: int
     total: int
+
+
+class StaffCreateRequest(BaseModel):
+    email: NormalizedEmail
+    full_name: FullName
+    role: Literal[RoleName.STAFF, RoleName.ADMIN] = RoleName.STAFF
+    # Leave empty to generate a temporary password; the account must change it at first sign-in either way.
+    password: NewPassword | None = None
+    language: Language = "en"
+
+
+class StaffCreateResponse(BaseModel):
+    user: UserResponse
+    # Returned only when the server generated the password, so an admin can hand it over if email is not configured.
+    temporary_password: str | None = None

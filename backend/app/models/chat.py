@@ -3,6 +3,9 @@ from enum import Enum
 
 from beanie import Document, PydanticObjectId
 from pydantic import Field
+from pymongo import ASCENDING, IndexModel
+
+from app.core.clock import utc_now
 
 from app.core.language import DEFAULT_LANGUAGE, SupportedLanguage
 
@@ -33,8 +36,8 @@ class ChatSession(Document):
     chapter_id: PydanticObjectId | None = None
     status: ChatSessionStatus = ChatSessionStatus.ACTIVE
     last_message_at: datetime | None = None
-    created_at: datetime = Field(default_factory=datetime.utcnow)
-    updated_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=utc_now)
+    updated_at: datetime = Field(default_factory=utc_now)
 
     class Settings:
         name = "chat_sessions"
@@ -54,7 +57,7 @@ class ChatMessage(Document):
     model_name: str | None = None
     retrieval_count: int = 0
     latency_ms: int | None = None
-    created_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=utc_now)
 
     class Settings:
         name = "chat_messages"
@@ -78,8 +81,14 @@ class MessageFeedback(Document):
     value: MessageFeedbackValue
     reason: str | None = None
     comment: str | None = None
-    created_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=utc_now)
 
     class Settings:
         name = "message_feedback"
-        indexes = ["message_id", "session_id", "user_id", "created_at"]
+        indexes = [
+            # One rating per user per message; a second rating updates the first.
+            IndexModel([("message_id", ASCENDING), ("user_id", ASCENDING)], unique=True),
+            "session_id",
+            "user_id",
+            "created_at",
+        ]

@@ -9,12 +9,37 @@ Base prefix: `/api/v1`
 
 ## Authentication
 
-- `POST /auth/register`
-- `POST /auth/login`
-- `POST /auth/refresh`
-- `POST /auth/logout`
+Customers sign up themselves; staff and admin accounts are created by an administrator.
 
-Access tokens are short-lived. Refresh tokens use an HttpOnly cookie and server-side session tracking.
+| Endpoint | Purpose |
+| --- | --- |
+| `POST /auth/register` | Create a customer account (status `pending_verification`) and email a 6-digit code. |
+| `POST /auth/email/verify` | Verify the email with the code; signs the user in. |
+| `POST /auth/otp/send` | (Re)send a code. `purpose`: `email_verification` or `password_reset`. Always `202`. |
+| `POST /auth/login` | Sign in. Returns the access token and sets the refresh cookie. |
+| `POST /auth/refresh` | Rotate the refresh cookie and return a new access token and the user. |
+| `POST /auth/logout` | Revoke the current session. |
+| `POST /auth/logout-all` | Revoke every session of the current user. |
+| `GET /auth/me` | Current user. |
+| `GET /auth/sessions`, `DELETE /auth/sessions/{id}` | List and revoke signed-in devices. |
+| `POST /auth/password/forgot` | Email a password reset code. Always `202`. |
+| `POST /auth/password/verify-code` | Exchange the code for a short-lived, single-use `reset_token`. |
+| `POST /auth/password/reset` | Set a new password with the `reset_token`; signs out all devices. |
+| `POST /auth/password/change` | Change password (signed in); signs out other devices. |
+| `PATCH /users/me` | Update name and language. |
+
+Admin: `POST /admin/staff` (create staff/admin with a temporary password), `GET /admin/users?q=&role=&status=`,
+`PATCH /admin/users/{id}`, `POST /admin/users/{id}/sessions/revoke`, `DELETE /admin/sessions/{id}`.
+
+Access tokens are short-lived. Refresh tokens use an HttpOnly cookie scoped to `/api/v1/auth` and server-side session tracking.
+
+Errors are returned as `{"detail": "<message>", "code": "<code>"}`. Codes clients act on include
+`email_not_verified`, `password_change_required`, `account_locked`, `account_inactive`, `invalid_credentials`,
+`invalid_otp`, `otp_expired`, `otp_attempts_exceeded`, `email_taken`, `session_expired`, `token_expired` and
+`refresh_conflict`. Validation errors keep FastAPI's `422` shape.
+
+Create the first administrator with `python -m app.cli create-admin --email admin@example.com --name "Site Admin"`
+(the password is prompted for, or read from `ADMIN_PASSWORD`).
 
 ## Chat
 
