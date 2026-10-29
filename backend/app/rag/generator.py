@@ -1,5 +1,6 @@
 """Grounded answer generation with citation validation."""
 
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 import re
 
@@ -61,9 +62,44 @@ class GeneratedAnswer:
     completion_tokens: int = 0
 
 
+TokenCallback = Callable[[str], Awaitable[None]]
+
+
 class GroundedAnswerGenerator:
     def __init__(self, client: AsyncOpenAI | None = None) -> None:
         self.client = client or get_openai_client()
+
+    async def _stream(self, params: dict, messages: list[dict], on_token: TokenCallback) -> tuple[str, int, int]:
+        stream = await with_retries(
+            lambda: self.client.chat.completions.create(
+                **params, messages=messages, stream=True, stream_options={"include_usage": True}
+            ),
+            what="Answer generation",
+        )
+        parts: list[str] = []
+        pending = ""
+        # Hold the opening characters back until it is clear the model is not emitting the abstention marker,
+        # so the student never sees "INSUFFICIENT_EVIDENCE" flash on screen.
+        released = False
+        prompt_tokens = completion_tokens = 0
+        async for chunk in stream:
+            if chunk.usage:
+                prompt_tokens, completion_tokens = chunk.usage.prompt_tokens, chunk.usage.completion_tokens
+            delta = chunk.choices[0].delta.content if chunk.choices else None
+            if not delta:
+                continue
+            parts.append(delta)
+            if released:
+                await on_token(delta)
+                continue
+            pending += delta
+            stripped = pending.lstrip()
+            if stripped.startswith(INSUFFICIENT_MARKER):
+                continue
+            if len(stripped) >= len(INSUFFICIENT_MARKER) or not INSUFFICIENT_MARKER.startswith(stripped):
+                released = True
+                await on_token(pending)
+        return "".join(parts).strip(), prompt_tokens, completion_tokens
 
     async def generate(
         self,
@@ -73,7 +109,10 @@ class GroundedAnswerGenerator:
         *,
         history: list[dict[str, str]] | None = None,
         standalone_question: str | None = None,
+        on_token: TokenCallback | None = None,
     ) -> GeneratedAnswer:
+        """With ``on_token`` the answer is streamed: raw text pieces are passed on as they arrive. The returned
+        ``GeneratedAnswer.text`` is still the validated final text, which replaces the streamed draft."""
         language = normalize_language(language).value
         if language == "auto":
             language = "en"
@@ -88,17 +127,17 @@ class GroundedAnswerGenerator:
             *({"role": turn["role"], "content": turn["content"][:_HISTORY_MESSAGE_CHARS]} for turn in history or []),
             {"role": "user", "content": ANSWER_USER_TEMPLATE.format(evidence=context.context_text, question=question, resolved=resolved)},
         ]
-        response = await with_retries(
-            lambda: self.client.chat.completions.create(
-                **chat_params(settings.openai_chat_model, temperature=0.2, max_tokens=settings.rag_answer_max_tokens),
-                messages=messages,
-            ),
-            what="Answer generation",
-        )
-        usage = response.usage
-        raw = (response.choices[0].message.content or "").strip()
-        prompt_tokens = usage.prompt_tokens if usage else 0
-        completion_tokens = usage.completion_tokens if usage else 0
+        params = chat_params(settings.openai_chat_model, temperature=0.2, max_tokens=settings.rag_answer_max_tokens)
+        if on_token is None:
+            response = await with_retries(
+                lambda: self.client.chat.completions.create(**params, messages=messages), what="Answer generation"
+            )
+            usage = response.usage
+            raw = (response.choices[0].message.content or "").strip()
+            prompt_tokens = usage.prompt_tokens if usage else 0
+            completion_tokens = usage.completion_tokens if usage else 0
+        else:
+            raw, prompt_tokens, completion_tokens = await self._stream(params, messages, on_token)
         if not raw or raw.startswith(INSUFFICIENT_MARKER):
             return GeneratedAnswer(abstention(language), [], True, prompt_tokens, completion_tokens)
         text, cited = validate_citations(raw.replace(INSUFFICIENT_MARKER, "").strip(), len(context.citations))

@@ -1,11 +1,14 @@
+import asyncio
 from datetime import datetime, timezone
 import json
+import logging
 import time
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import StreamingResponse
 
 from app.api.dependencies import current_user
+from app.core.exceptions import AppError
 from app.models.auth import User
 from app.models.chat import ChatMessage, ChatSession
 from app.core.language import DEFAULT_LANGUAGE, SUPPORTED_LANGUAGES, SupportedLanguage
@@ -16,6 +19,7 @@ from app.schemas.chat import (
 from app.services.chat import ChatService
 
 router = APIRouter(prefix="/chat", tags=["chat"])
+logger = logging.getLogger(__name__)
 
 
 def session_response(item: ChatSession) -> ChatSessionResponse:
@@ -30,15 +34,18 @@ def message_response(item: ChatMessage) -> ChatMessageResponse:
     return ChatMessageResponse(
         id=str(item.id), role=item.role.value, content=item.content,
         status=item.status.value, sequence=item.sequence, grounded=item.grounded, language=item.language,
-        citations=[CitationResponse(**c) for c in item.citations], created_at=item.created_at,
+        citations=[CitationResponse.from_stored(c) for c in item.citations], created_at=item.created_at,
     )
 
 
 @router.get("/languages", response_model=SupportedLanguagesResponse)
 async def supported_languages():
     return SupportedLanguagesResponse(languages=list(SUPPORTED_LANGUAGES), default=DEFAULT_LANGUAGE)
+
+
 def sse(event: str, data: dict) -> str:
-    return f"event: {event}\\ndata: {json.dumps(data, ensure_ascii=False)}\\n\\n"
+    # One Server-Sent Event: "event:" and "data:" lines terminated by a blank line.
+    return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
 
 
 @router.post("/sessions", response_model=ChatSessionResponse)
@@ -91,6 +98,13 @@ async def send_message(session_id: str, data: ChatMessageRequest, current_user: 
 
 @router.post("/sessions/{session_id}/messages/stream")
 async def stream_message(session_id: str, data: ChatMessageRequest, current_user: User = Depends(current_user)):
+    """Answer a question as Server-Sent Events.
+
+    ``start``; ``stage`` ({stage: understanding|searching|checking|writing}) as each real step begins; ``token``
+    ({text}) while the answer is written; then ``done`` ({user_message, assistant_message, quota}) carrying the
+    validated final answer, or ``error`` ({status_code, detail, code?}). Closing the connection cancels the
+    answer and refunds the question.
+    """
     service = ChatService()
     session = await service.get_session(str(current_user.id), session_id)
     if not session:
@@ -100,21 +114,44 @@ async def stream_message(session_id: str, data: ChatMessageRequest, current_user
 
     async def event_generator():
         started = time.perf_counter()
-        yield sse("start", {"session_id": session_id})
+        queue: asyncio.Queue[tuple[str, object]] = asyncio.Queue()
+
+        async def on_event(event: str, payload: dict) -> None:
+            await queue.put((event, payload))
+
+        async def run() -> None:
+            try:
+                result = await service.send_message(current_user, session, data.content, data.language, on_event=on_event)
+                await queue.put(("result", result))
+            except HTTPException as exc:
+                await queue.put(("error", {"status_code": exc.status_code, "detail": exc.detail}))
+            except AppError as exc:
+                await queue.put(("error", {"status_code": exc.status_code, "detail": exc.detail, "code": exc.code}))
+            except Exception:
+                logger.exception("Streaming answer failed")
+                await queue.put(("error", {"status_code": 500, "detail": "Unable to process chat request."}))
+
+        task = asyncio.create_task(run())
         try:
-            user_message, assistant, quota = await service.send_message(current_user, session, data.content, data.language)
-            yield sse("user_message", message_response(user_message).model_dump(mode="json"))
-            text = assistant.content
-            chunk_size = 80
-            for index in range(0, len(text), chunk_size):
-                yield sse("token", {"text": text[index:index + chunk_size]})
-            yield sse("citations", {"items": assistant.citations, "grounded": assistant.grounded})
-            yield sse("quota", quota.model_dump(mode="json"))
-            yield sse("done", {"assistant_message": message_response(assistant).model_dump(mode="json"), "latency_ms": int((time.perf_counter() - started) * 1000)})
-        except HTTPException as exc:
-            yield sse("error", {"status_code": exc.status_code, "detail": exc.detail})
-        except Exception:
-            yield sse("error", {"status_code": 500, "detail": "Unable to process chat request."})
+            yield sse("start", {"session_id": session_id})
+            while True:
+                event, payload = await queue.get()
+                if event == "result":
+                    user_message, assistant, quota = payload
+                    yield sse("done", {
+                        "user_message": message_response(user_message).model_dump(mode="json"),
+                        "assistant_message": message_response(assistant).model_dump(mode="json"),
+                        "quota": quota.model_dump(mode="json"),
+                        "latency_ms": int((time.perf_counter() - started) * 1000),
+                    })
+                    break
+                yield sse(event, payload)
+                if event == "error":
+                    break
+        finally:
+            # The client went away (Stop button, closed tab): stop generating; the service refunds the question.
+            if not task.done():
+                task.cancel()
 
     return StreamingResponse(
         event_generator(),

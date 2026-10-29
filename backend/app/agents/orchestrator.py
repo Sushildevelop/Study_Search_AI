@@ -10,6 +10,7 @@
 LLM calls per question: 1 analysis + 1–``rag_max_iterations`` grades + at most 1 generation.
 """
 
+from collections.abc import Awaitable, Callable
 import time
 
 from app.agents.llm import AgentLLM
@@ -19,6 +20,14 @@ from app.core.language import normalize_language
 from app.rag.generator import GroundedAnswerGenerator, abstention
 from app.rag.retrieval import RetrievalFilters, resolve_subjects
 from app.rag.service import RAGService, RetrievalResult
+
+
+# Progress callback: ("stage", {"stage": ...}) for each real step, ("token", {"text": ...}) while writing.
+EventCallback = Callable[[str, dict], Awaitable[None]]
+
+
+async def _ignore(event: str, data: dict) -> None:
+    return None
 
 
 def _ms(started: float) -> int:
@@ -48,7 +57,9 @@ class AgenticRAGOrchestrator:
         language: str | None = None,
         book_id: str | None = None,
         chapter_id: str | None = None,
+        on_event: EventCallback | None = None,
     ) -> AgentState:
+        emit = on_event or _ignore
         started = time.perf_counter()
         token_baseline = (self.llm.prompt_tokens, self.llm.completion_tokens)
         state = AgentState(question=question, class_level=class_level, subject=subject, max_retrieval_attempts=self.max_iterations)
@@ -58,6 +69,7 @@ class AgenticRAGOrchestrator:
                              "embedding_model": settings.openai_embedding_model}
 
         step = time.perf_counter()
+        await emit("stage", {"stage": "understanding"})
         analysis = await self.llm.analyze(question, history)
         timings["analyze"] = _ms(step)
         requested = normalize_language(language).value if language else "auto"
@@ -77,6 +89,7 @@ class AgenticRAGOrchestrator:
         for attempt in range(self.max_iterations):
             state.retrieval_attempts = attempt + 1
             query = queries[min(attempt, len(queries) - 1)]
+            await emit("stage", {"stage": "searching", "attempt": attempt + 1})
             result = await self.rag.retrieve(query, filters, attempt=attempt)
             record = {
                 "query": query,
@@ -91,6 +104,7 @@ class AgenticRAGOrchestrator:
             if not result.context.evidence_found:
                 continue
             step = time.perf_counter()
+            await emit("stage", {"stage": "checking", "passages": len(result.context.citations)})
             grade = await self.llm.grade_evidence(state.standalone_question, result.context.context_text)
             record.update(grade_ms=_ms(step), sufficient=grade.sufficient, score=grade.score)
             if best is None or grade.score > state.evidence_score:
@@ -108,8 +122,14 @@ class AgenticRAGOrchestrator:
 
         state.evidence_found = True
         step = time.perf_counter()
+        await emit("stage", {"stage": "writing", "passages": len(best.context.citations)})
+
+        async def forward(text: str) -> None:
+            await emit("token", {"text": text})
+
         generated = await self.generator.generate(
-            question, best.context, state.language, history=history, standalone_question=state.standalone_question
+            question, best.context, state.language, history=history, standalone_question=state.standalone_question,
+            on_token=forward if on_event else None
         )
         timings["generate"] = _ms(step)
         state.answer = generated.text

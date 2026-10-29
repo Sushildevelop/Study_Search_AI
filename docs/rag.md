@@ -104,6 +104,21 @@ latency and cost per question. Measure the recall gap with `rag-eval` before add
 * GPT-5/o-series reasoning models get `max_completion_tokens` with headroom and no `temperature`
   (`core/openai.py:chat_params`).
 
+### Streaming contract (`POST /chat/sessions/{id}/messages/stream`)
+
+Server-Sent Events, all emitted by real pipeline steps:
+
+| Event | Data | When |
+| --- | --- | --- |
+| `start` | `{session_id}` | Immediately |
+| `stage` | `{stage: understanding\|searching\|checking\|writing, attempt?, passages?}` | As each step begins |
+| `token` | `{text}` | While the answer is generated (OpenAI streaming); the opening characters are held back until it is clear the model is not abstaining |
+| `done` | `{user_message, assistant_message, quota, latency_ms}` | The validated final answer (citations checked), which replaces the streamed draft |
+| `error` | `{status_code, detail, code?}` | Quota (429 with `DAILY_AI_QUOTA_EXCEEDED`), rate limits, failures |
+
+Closing the connection (the web app's Stop button) cancels generation and refunds the question. Citations
+in messages carry `index` (the `[n]` in the text), `page_end` and `excerpt` (the passage) for source previews.
+
 Diagnostics (queries, candidate ids and scores, passages, timings, token usage, stop reason) are stored on
 each assistant `ChatMessage.diagnostics`. They are never returned by the student API and contain no
 document text.

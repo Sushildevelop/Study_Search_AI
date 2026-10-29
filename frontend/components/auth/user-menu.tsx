@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { ChevronDown, CreditCard, KeyRound, LayoutDashboard, LogOut, UserRound } from "lucide-react";
+import { ChevronDown, CreditCard, KeyRound, LayoutDashboard, LogOut, Sparkles, UserRound } from "lucide-react";
 import { useAuth } from "@/lib/auth/auth-context";
 import { homeFor, ROUTES } from "@/lib/auth/routes";
 import { BILLING_ROUTES } from "@/lib/billing/routes";
@@ -17,7 +17,8 @@ function initials(name: string): string {
     .join("");
 }
 
-export function UserMenu() {
+/** `placement="up"` opens the menu above the button (for menus at the bottom of the screen). */
+export function UserMenu({ placement = "down" }: { placement?: "up" | "down" }) {
   const { user, logout } = useAuth();
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -68,7 +69,7 @@ export function UserMenu() {
       {open && (
         <div
           role="menu"
-          className="absolute right-0 z-50 mt-2 w-64 overflow-hidden rounded-2xl border border-white/10 bg-[#0b1726] p-1.5 shadow-2xl shadow-black/40"
+          className={`absolute right-0 z-50 w-64 overflow-hidden ${placement === "up" ? "bottom-full mb-2" : "mt-2"} rounded-2xl border border-white/10 bg-[#0b1726] p-1.5 shadow-2xl shadow-black/40`}
         >
           <div className="px-3 py-2.5">
             <div className="truncate text-sm font-medium text-white">{user.full_name}</div>
@@ -79,6 +80,7 @@ export function UserMenu() {
           </div>
           <div className="my-1 h-px bg-white/[0.06]" />
           <MenuLink href={homeFor(user)} icon={<LayoutDashboard className="h-4 w-4" />} label="My workspace" onSelect={() => setOpen(false)} />
+          <MenuLink href="/chat" icon={<Sparkles className="h-4 w-4" />} label="AI tutor" onSelect={() => setOpen(false)} />
           <MenuLink href={ROUTES.account} icon={<UserRound className="h-4 w-4" />} label="Account & sessions" onSelect={() => setOpen(false)} />
           {user.role === "CUSTOMER" && (
             <MenuLink href={BILLING_ROUTES.billing} icon={<CreditCard className="h-4 w-4" />} label="Plan & billing" onSelect={() => setOpen(false)} />

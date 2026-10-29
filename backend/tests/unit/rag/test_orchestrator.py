@@ -42,7 +42,7 @@ class FakeGenerator:
         self.answer = answer
         self.calls = []
 
-    async def generate(self, question, context, language, *, history=None, standalone_question=None):
+    async def generate(self, question, context, language, *, history=None, standalone_question=None, on_token=None):
         self.calls.append({"question": question, "language": language, "standalone": standalone_question})
         return self.answer
 
@@ -111,3 +111,21 @@ async def test_model_abstention_is_never_marked_grounded():
     ).run("q", language="en")
     assert state.stop_reason == "model_abstained"
     assert not state.grounded and state.citations == []
+
+
+async def test_progress_events_follow_the_real_steps():
+    events = []
+
+    async def on_event(name, data):
+        events.append((name, data.get("stage")))
+
+    class StreamingGenerator(FakeGenerator):
+        async def generate(self, question, context, language, *, history=None, standalone_question=None, on_token=None):
+            await on_token("Plants ")
+            return await super().generate(question, context, language, history=history, standalone_question=standalone_question)
+
+    await AgenticRAGOrchestrator(
+        llm=FakeLLM(_analysis(), [EvidenceGrade(True, 0.9)]), rag=FakeRAG([True]),
+        generator=StreamingGenerator(GeneratedAnswer("Plants make food [1].", cited=[1])),
+    ).run("q", language="en", on_event=on_event)
+    assert events == [("stage", "understanding"), ("stage", "searching"), ("stage", "checking"), ("stage", "writing"), ("token", None)]

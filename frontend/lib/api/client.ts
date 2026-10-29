@@ -33,9 +33,10 @@ export function configureSession(handlers: SessionHandlers): void {
 
 const RETRYABLE_AUTH_CODES = new Set(["token_expired", "session_expired", "token_invalid"]);
 
-export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
+/** Send, and on an expired access token refresh it once and resend. */
+async function sendWithRefresh(path: string, options: RequestOptions, accept: string): Promise<Response> {
   const { auth = true } = options;
-  let response = await send(path, options, auth ? accessToken : null);
+  let response = await send(path, options, auth ? accessToken : null, accept);
 
   if (response.status === 401 && auth && sessionHandlers) {
     const error = await ApiError.fromResponse(response.clone());
@@ -45,17 +46,63 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
         sessionHandlers.onUnauthenticated();
         throw error;
       }
-      response = await send(path, options, token);
+      response = await send(path, options, token, accept);
     }
   }
+  return response;
+}
 
+export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const response = await sendWithRefresh(path, options, "application/json");
   if (!response.ok) throw await ApiError.fromResponse(response);
   if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
 }
 
-function send(path: string, options: RequestOptions, token: string | null): Promise<Response> {
-  const headers: Record<string, string> = { Accept: "application/json" };
+export type StreamEvent = { event: string; data: unknown };
+
+/**
+ * POST and read a Server-Sent Events response, calling `onEvent` for each event as it arrives.
+ * Resolves when the server closes the stream; rejects with the AbortError when `signal` aborts.
+ */
+export async function apiStream(path: string, options: RequestOptions, onEvent: (event: StreamEvent) => void): Promise<void> {
+  const response = await sendWithRefresh(path, { ...options, method: "POST" }, "text/event-stream");
+  if (!response.ok) throw await ApiError.fromResponse(response);
+  if (!response.body) throw new ApiError(500, "stream_unavailable", "Streaming is not supported by this browser.");
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  const dispatch = (block: string) => {
+    let event = "message";
+    const data: string[] = [];
+    for (const line of block.split(/\r?\n/)) {
+      if (line.startsWith("event:")) event = line.slice(6).trim();
+      else if (line.startsWith("data:")) data.push(line.slice(5).replace(/^ /, ""));
+    }
+    if (data.length === 0) return;
+    try {
+      onEvent({ event, data: JSON.parse(data.join("\n")) });
+    } catch {
+      // A malformed event is skipped rather than failing the whole answer.
+    }
+  };
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    let boundary = buffer.search(/\r?\n\r?\n/);
+    while (boundary !== -1) {
+      dispatch(buffer.slice(0, boundary));
+      buffer = buffer.slice(buffer.slice(boundary).match(/^\r?\n\r?\n/)![0].length + boundary);
+      boundary = buffer.search(/\r?\n\r?\n/);
+    }
+  }
+  if (buffer.trim()) dispatch(buffer);
+}
+
+function send(path: string, options: RequestOptions, token: string | null, accept = "application/json"): Promise<Response> {
+  const headers: Record<string, string> = { Accept: accept };
   if (options.body !== undefined) headers["Content-Type"] = "application/json";
   if (token) headers.Authorization = `Bearer ${token}`;
   return fetch(buildUrl(path, options.query), {

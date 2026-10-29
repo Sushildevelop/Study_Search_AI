@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
 import { ArrowUpRight, BookOpen, Languages, PlayCircle, Sparkles, Target, Zap } from "lucide-react";
 import { motion } from "framer-motion";
 import { PlanBadge } from "@/components/billing/plan-badge";
@@ -12,6 +13,9 @@ export default function DashboardPage() {
   const [query,setQuery]=useState("");
   const [language,setLanguage]=useState("auto");
   const [dailyLimit,setDailyLimit]=useState<number|null>(null);
+  const router=useRouter();
+  // Hands the question to the AI tutor, which sends it once and opens the new conversation.
+  const ask=(event?:FormEvent)=>{event?.preventDefault();const q=query.trim();if(!q)return;router.push(`/chat?q=${encodeURIComponent(q)}&lang=${language}`)};
   useEffect(()=>{let cancelled=false;usageApi.me().then(usage=>{if(!cancelled)setDailyLimit(usage.limit)},()=>undefined);return()=>{cancelled=true}},[]);
   return <main className="min-h-screen overflow-hidden bg-[#06111f] text-slate-100">
     <div className="pointer-events-none fixed inset-0 -z-0 bg-[radial-gradient(circle_at_80%_10%,rgba(34,211,238,.16),transparent_32%),radial-gradient(circle_at_15%_45%,rgba(99,102,241,.12),transparent_28%)]"/>
@@ -27,7 +31,7 @@ export default function DashboardPage() {
       </section>
 
       <section className="rounded-[28px] border border-white/10 bg-white/[0.045] p-3 shadow-2xl shadow-cyan-950/20 backdrop-blur-xl sm:p-4">
-        <div className="rounded-[22px] border border-white/10 bg-[#091522] p-4 sm:p-6"><div className="flex items-center justify-between gap-3"><div><p className="text-sm font-medium text-slate-200">Start a focused study session</p><p className="mt-1 text-xs text-slate-500">Answers stay grounded in your selected context.</p></div><select value={language} onChange={e=>setLanguage(e.target.value)} className="rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-slate-200 outline-none"><option value="auto">Auto</option><option value="en">English</option><option value="hi">Hindi</option><option value="hinglish">Hinglish</option></select></div><div className="mt-5 flex gap-3 rounded-2xl border border-white/10 bg-black/10 p-2"><textarea value={query} onChange={e=>setQuery(e.target.value)} rows={2} placeholder="e.g. Explain photosynthesis step by step…" className="min-h-20 flex-1 resize-none bg-transparent px-3 py-2 text-base text-white outline-none placeholder:text-slate-600"/><button className="self-end rounded-2xl bg-cyan-300 px-4 py-3 font-semibold text-slate-950 transition hover:-translate-y-0.5 hover:bg-cyan-200"><ArrowUpRight className="h-5 w-5"/></button></div><div className="mt-4 flex flex-wrap gap-2">{suggestions.map(item=><button key={item} onClick={()=>setQuery(item)} className="rounded-full border border-white/8 bg-white/[0.035] px-3 py-2 text-xs text-slate-400 transition hover:border-cyan-300/25 hover:text-cyan-200">{item}</button>)}</div></div>
+        <div className="rounded-[22px] border border-white/10 bg-[#091522] p-4 sm:p-6"><div className="flex items-center justify-between gap-3"><div><p className="text-sm font-medium text-slate-200">Start a focused study session</p><p className="mt-1 text-xs text-slate-500">Answers stay grounded in your selected context.</p></div><select value={language} onChange={e=>setLanguage(e.target.value)} className="rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-slate-200 outline-none"><option value="auto">Auto</option><option value="en">English</option><option value="hi">Hindi</option><option value="hinglish">Hinglish</option></select></div><form onSubmit={ask} className="mt-5 flex gap-3 rounded-2xl border border-white/10 bg-black/10 p-2"><textarea value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();ask()}}} aria-label="Your question" rows={2} placeholder="e.g. Explain photosynthesis step by step…" className="min-h-20 flex-1 resize-none bg-transparent px-3 py-2 text-base text-white outline-none placeholder:text-slate-600"/><button type="submit" disabled={!query.trim()} aria-label="Ask the AI tutor" className="self-end rounded-2xl bg-cyan-300 px-4 py-3 font-semibold text-slate-950 transition hover:-translate-y-0.5 hover:bg-cyan-200 disabled:opacity-50 disabled:hover:translate-y-0"><ArrowUpRight className="h-5 w-5"/></button></form><div className="mt-4 flex flex-wrap gap-2">{suggestions.map(item=><button key={item} onClick={()=>setQuery(item)} className="rounded-full border border-white/8 bg-white/[0.035] px-3 py-2 text-xs text-slate-400 transition hover:border-cyan-300/25 hover:text-cyan-200">{item}</button>)}</div></div>
       </section>
 
       <section className="grid gap-4 py-8 md:grid-cols-3"><Feature icon={<BookOpen/>} title="Source-backed answers" body="See the NCERT chapter, section, page, and evidence behind the explanation."/><Feature icon={<PlayCircle/>} title="Learn with video" body="Get focused educational video recommendations alongside the concept."/><Feature icon={<Sparkles/>} title="Visual explanations" body="Turn hard ideas into structured animation scenes built for learning." light/></section>

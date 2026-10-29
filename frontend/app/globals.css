@@ -1,5 +1,21 @@
 @import "tailwindcss";
-:root{color-scheme:dark}*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;min-height:100vh;background:#040b14;color:#f8fafc;font-family:Arial,Helvetica,sans-serif}button,select,textarea{font:inherit}::selection{background:rgba(103,232,249,.25)}
+
+/* Design tokens: surfaces (ink), accents (indigo for the product, cyan for AI activity), type, motion. */
+@theme {
+  --font-sans: var(--font-inter), var(--font-noto-devanagari), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-fraunces), Georgia, serif;
+  --color-ink-950: #050a14;
+  --color-ink-900: #080f1d;
+  --color-ink-850: #0b1424;
+  --color-ink-800: #0f1a2e;
+  --color-ink-700: #16233b;
+  --color-accent-300: #a5b4fc;
+  --color-accent-400: #818cf8;
+  --color-accent-500: #6366f1;
+  --color-glow-300: #67e8f9;
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+:root{color-scheme:dark}*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;min-height:100vh;background:#040b14;color:#f8fafc;font-family:var(--font-inter),var(--font-noto-devanagari),ui-sans-serif,system-ui,sans-serif;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}button,select,textarea{font:inherit}::selection{background:rgba(103,232,249,.25)}
 
 /* Billing: rotating gradient border for the featured plan, and loading shimmer. */
 @property --ring-angle{syntax:"<angle>";initial-value:0deg;inherits:false}
@@ -10,3 +26,47 @@
 .shimmer::after{content:"";position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(90deg,transparent,rgba(255,255,255,.06),transparent);animation:shimmer 1.6s infinite}
 @keyframes shimmer{to{transform:translateX(100%)}}
 @media (prefers-reduced-motion:reduce){.glow-border::before,.shimmer::after{animation:none}}
+
+
+/* ---- Chat: answer typography (editorial, long-form reading) ---- */
+.answer-prose{font-size:15.5px;line-height:1.78;color:rgb(226 232 240);letter-spacing:-0.003em;overflow-wrap:anywhere}
+.answer-prose :lang(hi),.answer-prose{font-feature-settings:"kern"}
+.answer-prose>*:first-child{margin-top:0}.answer-prose>*:last-child{margin-bottom:0}
+.answer-prose p{margin:0 0 .9em}
+.answer-prose h1,.answer-prose h2,.answer-prose h3,.answer-prose h4{color:#fff;font-weight:600;letter-spacing:-0.015em;line-height:1.35;margin:1.5em 0 .55em}
+.answer-prose h1{font-size:1.3em}.answer-prose h2{font-size:1.18em}.answer-prose h3{font-size:1.06em}.answer-prose h4{font-size:1em;color:rgb(203 213 225)}
+.answer-prose strong{color:#fff;font-weight:600}
+.answer-prose em{color:rgb(203 213 225)}
+.answer-prose ul,.answer-prose ol{margin:0 0 1em;padding-left:1.35em}
+.answer-prose li{margin:.3em 0;padding-left:.2em}
+.answer-prose li::marker{color:rgb(129 140 248)}
+.answer-prose ol>li::marker{font-weight:600;font-size:.92em}
+.answer-prose blockquote{margin:1.1em 0;padding:.75em 1em;border-left:2px solid rgb(129 140 248 / .7);background:linear-gradient(90deg,rgb(99 102 241 / .10),transparent);border-radius:0 .75rem .75rem 0;color:rgb(203 213 225)}
+.answer-prose blockquote p:last-child{margin:0}
+.answer-prose hr{border:0;height:1px;margin:1.6em 0;background:linear-gradient(90deg,transparent,rgb(255 255 255 / .14),transparent)}
+.answer-prose a{color:rgb(165 180 252);text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgb(165 180 252 / .4)}
+.answer-prose :not(pre)>code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.86em;padding:.12em .4em;border-radius:.4rem;background:rgb(255 255 255 / .07);color:rgb(186 230 253)}
+.answer-prose table{width:100%;border-collapse:separate;border-spacing:0;font-size:.92em;line-height:1.55}
+.answer-prose th{text-align:left;font-weight:600;color:#fff;background:rgb(255 255 255 / .04);padding:.6em .85em;border-bottom:1px solid rgb(255 255 255 / .1)}
+.answer-prose td{padding:.6em .85em;border-bottom:1px solid rgb(255 255 255 / .06);vertical-align:top}
+.answer-prose tr:last-child td{border-bottom:0}
+
+/* Blinking caret while an answer streams in */
+.stream-caret{display:inline-block;width:.5em;height:1.05em;margin-left:2px;vertical-align:-0.18em;border-radius:2px;background:linear-gradient(180deg,#a5b4fc,#67e8f9);animation:caret-blink 1s steps(2,start) infinite}
+@keyframes caret-blink{to{visibility:hidden}}
+
+/* Welcome orbit: cheap transform-only rotation */
+@keyframes orbit-spin{to{transform:rotate(360deg)}}
+@keyframes orbit-spin-reverse{to{transform:rotate(-360deg)}}
+.orbit-spin{animation:orbit-spin var(--orbit-duration,60s) linear infinite;transform-origin:center}
+.orbit-counter{animation:orbit-spin-reverse var(--orbit-duration,60s) linear infinite;transform-origin:center;transform-box:fill-box}
+@keyframes core-breathe{0%,100%{transform:scale(1);opacity:.85}50%{transform:scale(1.06);opacity:1}}
+.core-breathe{animation:core-breathe 5s ease-in-out infinite;transform-origin:center;transform-box:fill-box}
+
+@keyframes gradient-pan{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+
+/* Thin, unobtrusive scrollbars inside chat panels */
+.chat-scroll{scrollbar-width:thin;scrollbar-color:rgb(255 255 255 / .12) transparent}
+.chat-scroll::-webkit-scrollbar{width:8px;height:8px}.chat-scroll::-webkit-scrollbar-thumb{background:rgb(255 255 255 / .1);border-radius:999px}
+
+@media (prefers-reduced-motion:reduce){.stream-caret,.orbit-spin,.orbit-counter,.core-breathe{animation:none}}

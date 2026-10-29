@@ -35,12 +35,21 @@ class ChatMessageRequest(BaseModel):
 
 
 class CitationResponse(BaseModel):
+    # The [n] this source has in the answer text (0 on messages saved before numbering was stored).
+    index: int = 0
     chunk_id: str
     book_name: str
     chapter_name: str | None = None
     section_name: str | None = None
     page_number: int | None = None
+    page_end: int | None = None
     score: float
+    # The textbook passage the answer drew on, for source previews.
+    excerpt: str | None = None
+
+    @classmethod
+    def from_stored(cls, data: dict) -> "CitationResponse":
+        return cls(**{key: value for key, value in data.items() if key in cls.model_fields}, excerpt=data.get("content"))
 
 
 class ChatMessageResponse(BaseModel):

@@ -71,3 +71,52 @@ def test_reasoning_models_get_no_temperature():
     assert chat_params("gpt-4o-mini", temperature=0.2, max_tokens=500) == {
         "model": "gpt-4o-mini", "temperature": 0.2, "max_completion_tokens": 500,
     }
+
+
+class StreamChunk:
+    def __init__(self, text=None, usage=None):
+        delta = type("Delta", (), {"content": text})()
+        self.choices = [type("Choice", (), {"delta": delta})()] if text is not None else []
+        self.usage = usage
+
+
+class StreamingCompletions:
+    def __init__(self, pieces):
+        self.pieces = pieces
+        self.calls = []
+
+    async def create(self, **kwargs):
+        self.calls.append(kwargs)
+
+        async def chunks():
+            for piece in self.pieces:
+                yield StreamChunk(piece)
+            yield StreamChunk(usage=SimpleNamespace(prompt_tokens=50, completion_tokens=9))
+
+        return chunks()
+
+
+async def _stream(pieces):
+    completions = StreamingCompletions(pieces)
+    client = SimpleNamespace(chat=SimpleNamespace(completions=completions))
+    tokens: list[str] = []
+
+    async def on_token(text):
+        tokens.append(text)
+
+    result = await GroundedAnswerGenerator(client=client).generate("q", _context(), "en", on_token=on_token)
+    return result, tokens, completions.calls[0]
+
+
+async def test_streaming_forwards_tokens_and_returns_validated_text():
+    result, tokens, call = await _stream(["Water ", "boils at ", "100 °C [1][9]."])
+    assert call["stream"] is True and call["stream_options"] == {"include_usage": True}
+    assert "".join(tokens) == "Water boils at 100 °C [1][9]."  # draft as the model wrote it
+    assert result.text == "Water boils at 100 °C [1]." and result.cited == [1]  # validated final text
+    assert (result.prompt_tokens, result.completion_tokens) == (50, 9)
+
+
+async def test_streaming_never_shows_the_abstention_marker():
+    result, tokens, _ = await _stream(["INSUFF", "ICIENT_", "EVIDENCE"])
+    assert tokens == []
+    assert result.insufficient and result.text == abstention("en")

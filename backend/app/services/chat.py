@@ -1,3 +1,4 @@
+import asyncio
 import time
 from datetime import datetime, timezone
 
@@ -28,6 +29,9 @@ class ChatService:
         return session
 
     async def get_session(self, user_id: str, session_id: str):
+        # A malformed id is simply "not found", never a server error.
+        if not PydanticObjectId.is_valid(session_id):
+            return None
         return await ChatSession.find_one(ChatSession.id == PydanticObjectId(session_id), ChatSession.user_id == user_id)
 
     async def _history(self, session: ChatSession) -> list[dict[str, str]]:
@@ -39,7 +43,7 @@ class ChatService:
         ).sort(-ChatMessage.sequence).limit(settings.rag_history_turns * 2).to_list()
         return [{"role": message.role.value, "content": message.content} for message in reversed(recent)]
 
-    async def send_message(self, user: User, session: ChatSession, content: str, language: str | None = None):
+    async def send_message(self, user: User, session: ChatSession, content: str, language: str | None = None, *, on_event=None):
         usage_id, quota = await self.usage_service.reserve(user, session_id=str(session.id))
         history = await self._history(session)
         count = await ChatMessage.find(ChatMessage.session_id == session.id).count()
@@ -52,6 +56,7 @@ class ChatService:
                 language=language or session.language,
                 book_id=str(session.book_id) if session.book_id else None,
                 chapter_id=str(session.chapter_id) if session.chapter_id else None,
+                on_event=on_event,
             )
             latency_ms = int((time.perf_counter() - started) * 1000)
             assistant = ChatMessage(
@@ -68,6 +73,10 @@ class ChatService:
             await session.save()
             await self.usage_service.complete(usage_id, model_name=settings.openai_chat_model, latency_ms=latency_ms, message_id=str(assistant.id))
             return user_message, assistant, quota
+        except asyncio.CancelledError:
+            # The student stopped the answer (closed the stream): give the question back, store no answer.
+            await self.usage_service.fail(usage_id, latency_ms=int((time.perf_counter() - started) * 1000))
+            raise
         except Exception:
             latency_ms = int((time.perf_counter() - started) * 1000)
             await self.usage_service.fail(usage_id, latency_ms=latency_ms)
