@@ -11,6 +11,15 @@ from app.services.billing.entitlements import get_daily_ai_question_limit
 
 
 class UsageService:
+    # Gives back one question, never going below zero.
+    _refund_script = """
+    local current = tonumber(redis.call('GET', KEYS[1]) or '0')
+    if current > 0 then
+        return redis.call('DECR', KEYS[1])
+    end
+    return 0
+    """
+
     _reserve_script = """
     local current = redis.call('GET', KEYS[1])
     current = tonumber(current or '0')
@@ -118,9 +127,19 @@ class UsageService:
             await usage.save()
 
     async def fail(self, request_id: str, *, latency_ms: int | None = None) -> None:
-        usage = await AIUsage.find_one(AIUsage.request_id == request_id)
-        if usage:
-            usage.status = AIUsageStatus.FAILED
-            usage.latency_ms = latency_ms
-            usage.completed_at = datetime.now(timezone.utc)
-            await usage.save()
+        """Mark the question failed and refund it: a provider outage must not cost a student their quota."""
+        # Only a RESERVED usage moves to FAILED, so a repeated call can never refund twice.
+        now = datetime.now(timezone.utc)
+        usage = await AIUsage.get_motor_collection().find_one_and_update(
+            {"request_id": request_id, "status": AIUsageStatus.RESERVED.value},
+            {"$set": {"status": AIUsageStatus.FAILED.value, "latency_ms": latency_ms, "completed_at": now}},
+        )
+        if usage is None:
+            return
+        day = usage["usage_date"].date() if isinstance(usage["usage_date"], datetime) else usage["usage_date"]
+        redis = await connect_redis()
+        await redis.eval(self._refund_script, 1, self._key(usage["user_id"], day))
+        await DailyUserUsage.get_motor_collection().update_one(
+            {"user_id": usage["user_id"], "usage_date": datetime.combine(day, time.min), "ai_questions_used": {"$gt": 0}},
+            {"$inc": {"ai_questions_used": -1}, "$set": {"updated_at": now}},
+        )

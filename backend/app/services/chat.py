@@ -30,15 +30,25 @@ class ChatService:
     async def get_session(self, user_id: str, session_id: str):
         return await ChatSession.find_one(ChatSession.id == PydanticObjectId(session_id), ChatSession.user_id == user_id)
 
+    async def _history(self, session: ChatSession) -> list[dict[str, str]]:
+        """The last few completed turns, oldest first, for resolving follow-up questions."""
+        if settings.rag_history_turns <= 0:
+            return []
+        recent = await ChatMessage.find(
+            ChatMessage.session_id == session.id, ChatMessage.status == MessageStatus.COMPLETED
+        ).sort(-ChatMessage.sequence).limit(settings.rag_history_turns * 2).to_list()
+        return [{"role": message.role.value, "content": message.content} for message in reversed(recent)]
+
     async def send_message(self, user: User, session: ChatSession, content: str, language: str | None = None):
         usage_id, quota = await self.usage_service.reserve(user, session_id=str(session.id))
+        history = await self._history(session)
         count = await ChatMessage.find(ChatMessage.session_id == session.id).count()
         user_message = ChatMessage(session_id=session.id, user_id=str(user.id), role=ChatMessageRole.USER, content=content, language=normalize_language(language or session.language), sequence=count)
         await user_message.insert()
         started = time.perf_counter()
         try:
             result = await self.orchestrator.run(
-                content, class_level=session.class_level, subject=session.subject,
+                content, history=history, class_level=session.class_level, subject=session.subject,
                 language=language or session.language,
                 book_id=str(session.book_id) if session.book_id else None,
                 chapter_id=str(session.chapter_id) if session.chapter_id else None,
@@ -48,8 +58,9 @@ class ChatService:
                 session_id=session.id, user_id=str(user.id), role=ChatMessageRole.ASSISTANT,
                 content=result.answer, language=normalize_language(result.language), status=MessageStatus.COMPLETED, sequence=count + 1,
                 citations=[c.model_dump() for c in result.citations],
-                grounded=result.evidence_found and result.stop_reason == "grounding_verified",
+                grounded=result.grounded,
                 model_name=settings.openai_chat_model, retrieval_count=len(result.citations), latency_ms=latency_ms,
+                diagnostics=result.diagnostics,
             )
             await assistant.insert()
             session.last_message_at = datetime.now(timezone.utc)

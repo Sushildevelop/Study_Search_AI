@@ -57,6 +57,9 @@ class ChatMessage(Document):
     model_name: str | None = None
     retrieval_count: int = 0
     latency_ms: int | None = None
+    # Retrieval and generation diagnostics (chunk ids, scores, timings, tokens). Internal: never returned
+    # by the student API and never containing document text.
+    diagnostics: dict = Field(default_factory=dict)
     created_at: datetime = Field(default_factory=utc_now)
 
     class Settings:

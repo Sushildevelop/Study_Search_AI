@@ -96,11 +96,30 @@ class Settings(BaseSettings):
     redis_max_connections: int = Field(default=200, ge=10, le=1000)
     qdrant_timeout_seconds: float = Field(default=10.0, ge=1.0, le=60.0)
     backend_workers: int = Field(default=4, ge=1, le=32)
+    # --- RAG retrieval. Defaults are starting points: calibrate them with `python -m app.cli rag-eval`. ---
+    # Passages kept after fusion and handed to context selection.
     rag_top_k: int = Field(default=8, ge=1, le=50)
-    rag_score_threshold: float = Field(default=0.35, ge=0.0, le=1.0)
+    # Dense (vector) candidates fetched before fusion, and the minimum cosine similarity they must reach.
+    rag_dense_candidates: int = Field(default=30, ge=1, le=200)
+    rag_score_threshold: float = Field(default=0.25, ge=0.0, le=1.0)
+    # Lexical (MongoDB text index) candidates; catches exact technical terms embeddings blur. 0 disables it.
+    rag_lexical_candidates: int = Field(default=20, ge=0, le=200)
+    # Reciprocal Rank Fusion constant: higher flattens the influence of rank position.
+    rag_rrf_k: int = Field(default=60, ge=1, le=1000)
+    # Passages and approximate tokens of evidence sent to the model.
     rag_max_context_chunks: int = Field(default=8, ge=1, le=50)
+    rag_context_token_budget: int = Field(default=3000, ge=200, le=32000)
+    # Retrieval attempts per question (each retry widens the search) and the evidence grade needed to stop.
     rag_max_iterations: int = Field(default=2, ge=1, le=5)
     rag_grounding_threshold: float = Field(default=0.6, ge=0.0, le=1.0)
+    # Previous chat turns used to resolve follow-up questions ("explain it more simply").
+    rag_history_turns: int = Field(default=3, ge=0, le=10)
+    rag_answer_max_tokens: int = Field(default=900, ge=100, le=4000)
+
+    # --- Chunking. Changing these requires re-ingesting documents; the version is stored on every chunk. ---
+    chunk_parent_max_words: int = Field(default=220, ge=40, le=2000)
+    chunk_child_max_words: int = Field(default=90, ge=20, le=1000)
+    chunk_child_overlap_words: int = Field(default=15, ge=0, le=200)
     default_language: str = "auto"
     supported_languages: str = "auto,en,hi,hinglish"
 
@@ -141,6 +160,10 @@ class Settings(BaseSettings):
         if "*" in self.cors_origin_list:
             # Browsers reject a wildcard origin on credentialed requests, and it would trust every site.
             raise ValueError("CORS_ORIGINS must list explicit origins; '*' is not allowed with cookies")
+        if self.chunk_child_overlap_words >= self.chunk_child_max_words:
+            raise ValueError("CHUNK_CHILD_OVERLAP_WORDS must be smaller than CHUNK_CHILD_MAX_WORDS")
+        if self.chunk_child_max_words > self.chunk_parent_max_words:
+            raise ValueError("CHUNK_CHILD_MAX_WORDS must not exceed CHUNK_PARENT_MAX_WORDS")
         if self.mongodb_min_pool_size > self.mongodb_max_pool_size:
             raise ValueError("MONGODB_MIN_POOL_SIZE must not exceed MONGODB_MAX_POOL_SIZE")
         if self.email_backend == "smtp" and not self.smtp_host:

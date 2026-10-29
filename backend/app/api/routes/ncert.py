@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pymongo.errors import DuplicateKeyError
 
 from app.api.dependencies import require_permission
+from app.ingestion.visibility import apply_book_visibility
 from app.models.auth import User
 from app.models.ncert import NCERTBook, NCERTContentStatus
 from app.schemas.ncert import NCERTBookCreate, NCERTBookResponse, NCERTBookUpdate, NCERTListResponse
@@ -64,8 +65,12 @@ async def update_book(book_id: str, data: NCERTBookUpdate, _: User = Depends(req
     book = await NCERTBook.get(book_id)
     if not book:
         raise HTTPException(status_code=404, detail="NCERT book not found")
-    for key, value in data.model_dump(exclude_unset=True).items():
+    changes = data.model_dump(exclude_unset=True)
+    for key, value in changes.items():
         setattr(book, key, value)
     book.updated_at = datetime.now(timezone.utc)
     await book.save()
+    if {"status", "is_current_version"} & changes.keys():
+        # Deactivated or superseded books must stop answering questions in both search stores.
+        await apply_book_visibility(book)
     return to_response(book)

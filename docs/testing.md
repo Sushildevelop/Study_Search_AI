@@ -15,6 +15,12 @@ Automated coverage includes:
 - grounded-answer safety behavior.
 
 - billing state machine, webhook signatures and subscription flows,
+- PDF cleaning, heading detection and sentence-aware chunking (including Hindi),
+- ingestion consistency: atomic job claim, hidden writes, vector-count verification, publication,
+  cancellation, retries without duplicates, stalled-job recovery and book visibility,
+- hybrid retrieval fusion, context selection, citation validation, abstention and the orchestrator flow,
+- quota refunds for failed AI calls,
+- RAG evaluation metrics (`rag-eval`; see `backend/evaluation/README.md`),
 - health and readiness reporting,
 - animation specifications and YouTube query building.
 
