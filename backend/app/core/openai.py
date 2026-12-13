@@ -4,9 +4,9 @@ from app.core.config import settings
 
 _client: AsyncOpenAI | None = None
 
-# Reasoning models (o-series, GPT-5 family) reject a non-default temperature and count hidden reasoning
+# Reasoning models (o-series, GPT-5 and GPT-6 families) reject a non-default temperature and count hidden reasoning
 # tokens against ``max_completion_tokens``, so they need different request parameters.
-_REASONING_MODEL_PREFIXES = ("o1", "o3", "o4", "gpt-5")
+_REASONING_MODEL_PREFIXES = ("o1", "o3", "o4", "gpt-5", "gpt-6")
 # Extra completion budget for reasoning tokens, so the visible answer is not cut off.
 _REASONING_TOKEN_HEADROOM = 2000
 
