@@ -28,7 +28,7 @@ class YouTubeRecommendationService:
     @staticmethod
     def _score(title: str, description: str, query: str) -> float:
         haystack = f"{title} {description}".lower()
-        tokens = {token for token in re.findall(r"[\\w-]+", query.lower()) if len(token) > 2}
+        tokens = {token for token in re.findall(r"[\w-]+", query.lower()) if len(token) > 2}
         if not tokens:
             return 0.0
         return round(min(1.0, sum(token in haystack for token in tokens) / len(tokens)), 4)

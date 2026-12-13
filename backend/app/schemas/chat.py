@@ -4,9 +4,11 @@ from typing import Annotated
 from beanie import PydanticObjectId
 from pydantic import BaseModel, Field, StringConstraints
 
+from app.animation.storyboard import Storyboard
 from app.core.language import DEFAULT_LANGUAGE, SupportedLanguage
 from app.models.chat import ChatMessageRole, ChatSessionStatus, MessageFeedbackValue, MessageStatus
 from app.schemas.common import PatchModel
+from app.schemas.usage import UsageStatusResponse
 
 SessionTitle = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
 Subject = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
@@ -61,6 +63,10 @@ class ChatMessageResponse(BaseModel):
     grounded: bool
     language: SupportedLanguage
     citations: list[CitationResponse] = Field(default_factory=list)
+    # An animated explainer is ready to replay for this answer.
+    has_explainer: bool = False
+    # The requesting learner's own rating of this answer, so it survives a reload.
+    feedback: MessageFeedbackValue | None = None
     created_at: datetime
 
 
@@ -87,6 +93,16 @@ class FeedbackRequest(BaseModel):
     value: MessageFeedbackValue
     reason: Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)] | None = None
     comment: Annotated[str, StringConstraints(strip_whitespace=True, max_length=1000)] | None = None
+
+
+class ExplainerResponse(BaseModel):
+    message_id: str
+    language: SupportedLanguage
+    storyboard: Storyboard
+    created_at: datetime
+    # True when this request generated the explainer and spent a question from the daily quota.
+    charged: bool = False
+    quota: UsageStatusResponse | None = None
 
 
 class SupportedLanguagesResponse(BaseModel):

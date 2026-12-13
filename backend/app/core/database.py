@@ -5,15 +5,16 @@ from pymongo.errors import OperationFailure
 from app.core.config import settings
 from app.models.auth import AuditLog, OneTimeCode, PasswordResetToken, RefreshToken, User, UserSession
 from app.models.ncert import IngestionJob, NCERTBook, NCERTChapter, NCERTChunk, NCERTDocument, NCERTSection
-from app.models.chat import ChatMessage, ChatSession, MessageFeedback
+from app.models.chat import ChatMessage, ChatSession, MessageExplainer, MessageFeedback
 from app.models.usage import AIUsage, DailyUserUsage
 from app.models.billing import BillingAccount, Payment, Subscription, WebhookEvent
+from app.models.mistakes import MistakeCheck
 
 DOCUMENT_MODELS = [
     User, UserSession, RefreshToken, OneTimeCode, PasswordResetToken, AuditLog,
     NCERTBook, NCERTChapter, NCERTSection, NCERTDocument, NCERTChunk, IngestionJob,
-    ChatSession, ChatMessage, MessageFeedback, AIUsage, DailyUserUsage,
-    BillingAccount, Subscription, Payment, WebhookEvent,
+    ChatSession, ChatMessage, MessageFeedback, MessageExplainer, AIUsage, DailyUserUsage,
+    BillingAccount, Subscription, Payment, WebhookEvent, MistakeCheck,
 ]
 
 # MongoDB refuses to replace an index whose options changed (e.g. it became unique) in place.

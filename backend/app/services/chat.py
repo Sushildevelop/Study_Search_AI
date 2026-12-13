@@ -89,6 +89,9 @@ class ChatService:
             raise
 
     async def feedback(self, user_id: str, message_id: str, data):
+        # A malformed id is simply "not found", never a server error.
+        if not PydanticObjectId.is_valid(message_id):
+            return None
         message = await ChatMessage.find_one(ChatMessage.id == PydanticObjectId(message_id), ChatMessage.user_id == user_id, ChatMessage.role == ChatMessageRole.ASSISTANT)
         if not message:
             return None
@@ -104,5 +107,7 @@ class ChatService:
                 if existing is None:
                     raise
         existing.value, existing.reason, existing.comment = data.value, data.reason, data.comment
+        # A new rating is new information: it goes back into the staff review queue.
+        existing.resolution = existing.review_note = existing.reviewed_by = existing.reviewed_at = None
         await existing.save()
         return existing

@@ -16,6 +16,10 @@ from app.ingestion.queue import QUEUE_NAME
 logger = logging.getLogger(__name__)
 
 RECOVERY_INTERVAL_SECONDS = 600
+# Must stay below the Redis client's 5-second socket timeout: a blocking pop that waits as long as the socket
+# allows makes the client give up first and raise, which used to crash an idle worker.
+QUEUE_POLL_SECONDS = 2
+QUEUE_ERROR_BACKOFF_SECONDS = 5
 
 
 async def _recover() -> None:
@@ -37,7 +41,13 @@ async def run_worker() -> None:
         if time.monotonic() - last_recovery >= RECOVERY_INTERVAL_SECONDS:
             await _recover()
             last_recovery = time.monotonic()
-        item = await redis.blpop(QUEUE_NAME, timeout=5)
+        try:
+            item = await redis.blpop(QUEUE_NAME, timeout=QUEUE_POLL_SECONDS)
+        except Exception:
+            # Redis restarting or briefly unreachable must not take the worker down; the pool reconnects.
+            logger.exception("Could not read the ingestion queue; retrying in %ds", QUEUE_ERROR_BACKOFF_SECONDS)
+            await asyncio.sleep(QUEUE_ERROR_BACKOFF_SECONDS)
+            continue
         if not item:
             continue
         _, job_id = item

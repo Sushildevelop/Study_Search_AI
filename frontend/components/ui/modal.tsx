@@ -73,7 +73,7 @@ export function Modal({ open, onClose, locked = false, title, labelledBy, classN
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
         >
-          <div className="absolute inset-0 bg-[#02060c]/75 backdrop-blur-sm" onClick={() => !locked && onClose()} aria-hidden />
+          <div className="absolute inset-0 bg-[var(--app-scrim,rgb(2_6_12/0.75))] backdrop-blur-sm" onClick={() => !locked && onClose()} aria-hidden />
           <motion.div
             ref={panel}
             role="dialog"
@@ -84,7 +84,7 @@ export function Modal({ open, onClose, locked = false, title, labelledBy, classN
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 12, scale: 0.98 }}
             transition={{ type: "spring", stiffness: 380, damping: 32 }}
-            className={`relative w-full max-w-md overflow-hidden rounded-3xl border border-white/10 bg-[#0a1624] shadow-2xl shadow-black/50 outline-none ${className}`}
+            className={`relative w-full max-w-md overflow-hidden rounded-3xl border border-white/10 bg-[var(--app-pop,#0a1624)] shadow-2xl shadow-black/50 outline-none ${className}`}
           >
             {!locked && (
               <button

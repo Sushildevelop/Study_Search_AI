@@ -10,7 +10,6 @@ import { PaymentHistory } from "@/components/billing/payment-history";
 import { PlanCard } from "@/components/billing/plan-card";
 import { StatusPill } from "@/components/billing/status-pill";
 import { UsageRing } from "@/components/billing/usage-ring";
-import { AppHeader } from "@/components/layout/app-header";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { errorMessage } from "@/lib/api/errors";
@@ -106,7 +105,6 @@ function BillingView() {
   if (!status) {
     return (
       <>
-        <AppHeader subtitle="Plan & billing" />
         {loadError ? (
           <div className="py-10">
             <Alert tone="error">{loadError}</Alert>
@@ -128,8 +126,6 @@ function BillingView() {
 
   return (
     <>
-      <AppHeader subtitle="Plan & billing" />
-
       <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="flex flex-wrap items-end justify-between gap-4 py-8">
         <div>
           <h1 className="text-3xl font-semibold tracking-tight">Plan & billing</h1>
@@ -183,7 +179,7 @@ function BillingView() {
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.1 }}
-          className="rounded-3xl border border-white/10 bg-white/[0.03] p-6"
+          className="app-card rounded-3xl border border-white/10 bg-white/[0.03] p-6"
         >
           <div className="mb-5 flex items-center gap-2 text-sm font-medium text-slate-300">
             <Gauge className="h-4 w-4 text-cyan-300" /> Today&apos;s usage
@@ -261,7 +257,7 @@ function CurrentPlanCard({ status, summary, onUpgrade, onCancel, checkoutBusy }:
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       className={`relative overflow-hidden rounded-3xl p-6 sm:p-7 ${
-        hasPro ? "glow-border bg-gradient-to-br from-cyan-300/[0.1] via-[#0a1828] to-indigo-400/[0.06]" : "border border-white/10 bg-white/[0.035]"
+        hasPro ? "glow-border bg-gradient-to-br from-cyan-300/[0.1] via-ink-850 to-indigo-400/[0.06]" : "app-card border border-white/10 bg-white/[0.035]"
       } ${summary.attention ? "ring-1 ring-amber-300/25" : ""}`}
     >
       {hasPro && <div className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-cyan-300/10 blur-3xl" aria-hidden />}
@@ -338,7 +334,7 @@ function CurrentPlanCard({ status, summary, onUpgrade, onCancel, checkoutBusy }:
 function UpgradeOffer({ plan, status, busy, onStart }: { plan: Plan; status: BillingStatus; busy: boolean; onStart: () => void }) {
   const trial = status.trial_eligible && plan.trial_days > 0;
   return (
-    <div className="grid items-stretch gap-5 rounded-[30px] border border-white/10 bg-white/[0.02] p-3 md:grid-cols-[1fr_1fr]">
+    <div className="grid items-stretch gap-5 app-card rounded-[30px] border border-white/10 bg-white/[0.02] p-3 md:grid-cols-[1fr_1fr]">
       <div className="flex flex-col justify-center p-4 sm:p-6">
         <div className="inline-flex w-fit items-center gap-2 rounded-full border border-cyan-300/15 bg-cyan-300/5 px-3 py-1 text-xs font-medium text-cyan-200">
           <Sparkles className="h-3.5 w-3.5" /> {trial ? `${plan.trial_days} days free` : "Upgrade"}
@@ -400,7 +396,7 @@ function SubscriptionDetails({ status }: { status: BillingStatus }) {
   rows.push({ icon: <Hash className="h-4 w-4" />, label: "Subscription ID", value: <span className="font-mono text-xs">{sub.provider_subscription_id}</span> });
 
   return (
-    <motion.section initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="rounded-3xl border border-white/10 bg-white/[0.03] p-6">
+    <motion.section initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="app-card rounded-3xl border border-white/10 bg-white/[0.03] p-6">
       <h2 className="font-semibold">Subscription details</h2>
       <dl className="mt-4 grid gap-x-8 gap-y-1 sm:grid-cols-2">
         {rows.map((row) => (

@@ -1,5 +1,6 @@
 from datetime import datetime, timezone
 
+from beanie import PydanticObjectId
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pymongo.errors import DuplicateKeyError
 
@@ -62,7 +63,7 @@ async def create_book(data: NCERTBookCreate, user: User = Depends(require_permis
 
 @router.patch("/{book_id}", response_model=NCERTBookResponse)
 async def update_book(book_id: str, data: NCERTBookUpdate, _: User = Depends(require_permission("content:manage"))):
-    book = await NCERTBook.get(book_id)
+    book = await NCERTBook.get(PydanticObjectId(book_id)) if PydanticObjectId.is_valid(book_id) else None
     if not book:
         raise HTTPException(status_code=404, detail="NCERT book not found")
     changes = data.model_dump(exclude_unset=True)

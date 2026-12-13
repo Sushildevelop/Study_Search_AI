@@ -107,3 +107,9 @@ async def test_malformed_session_id_is_404_not_500(client, mailbox, fake_ai):
         kwargs = {} if path == "/messages" else {"json": {"content": "q"}}
         response = await method(f"/api/v1/chat/sessions/not-an-id{path}", headers=headers, **kwargs)
         assert response.status_code == 404
+
+
+async def test_malformed_message_id_feedback_is_404_not_500(client, mailbox, fake_ai):
+    headers, _ = await _session(client, mailbox, "badfeedback@example.com")
+    response = await client.post("/api/v1/chat/messages/not-an-id/feedback", json={"value": "positive"}, headers=headers)
+    assert response.status_code == 404

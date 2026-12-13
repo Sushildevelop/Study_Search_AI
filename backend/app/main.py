@@ -15,6 +15,7 @@ from app.api.routes.staff import router as staff_router
 from app.api.routes.usage import router as usage_router
 from app.api.routes.youtube import router as youtube_router
 from app.api.routes.animation import router as animation_router
+from app.api.routes.mistakes import router as mistakes_router
 from app.core.config import settings
 from app.core.exceptions import AppError, app_error_handler
 from app.core.logging import configure_logging
@@ -86,6 +87,7 @@ def create_app() -> FastAPI:
     app.include_router(usage_router, prefix="/api/v1")
     app.include_router(youtube_router, prefix="/api/v1")
     app.include_router(animation_router, prefix="/api/v1")
+    app.include_router(mistakes_router, prefix="/api/v1")
     app.include_router(billing_router, prefix="/api/v1")
     app.include_router(billing_admin_router, prefix="/api/v1")
     return app

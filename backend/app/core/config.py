@@ -83,6 +83,17 @@ class Settings(BaseSettings):
     billing_reconcile_interval_minutes: int = Field(default=30, ge=1, le=1440)
     billing_webhook_retention_days: int = Field(default=90, ge=7, le=730)
 
+    # --- Mistake detector. Per check: one vision call, free deterministic checks, one text-only review call. ---
+    # Vision-capable model that reads answer photos; empty uses OPENAI_CHAT_MODEL.
+    openai_vision_model: str = ""
+    mistake_daily_free_checks: int = Field(default=3, ge=0)
+    mistake_daily_pro_checks: int = Field(default=25, ge=0)
+    mistake_max_pages: int = Field(default=4, ge=1, le=10)
+    mistake_max_upload_mb: int = Field(default=12, ge=1, le=50)
+    mistake_storage_path: str = "./data/mistakes"
+    # Uploaded pages and reports are deleted after this many days.
+    mistake_retention_days: int = Field(default=30, ge=1, le=365)
+
     max_upload_size_mb: int = Field(default=100, ge=1, le=500)
     document_storage_path: str = "./data/documents"
     cors_origins: str = "http://localhost:3000"

@@ -4,19 +4,22 @@ import json
 import logging
 import time
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
 
 from app.api.dependencies import current_user
-from app.core.exceptions import AppError
+from app.core.clock import as_utc
+from app.core.exceptions import AppError, NotFoundError
+from app.core.rate_limit import enforce_rate_limit
 from app.models.auth import User
-from app.models.chat import ChatMessage, ChatSession
+from app.models.chat import ChatMessage, ChatSession, MessageExplainer, MessageFeedback
 from app.core.language import DEFAULT_LANGUAGE, SUPPORTED_LANGUAGES, SupportedLanguage
 from app.schemas.chat import (
     ChatHistoryResponse, ChatMessageRequest, ChatMessageResponse, ChatSessionCreate,
-    ChatSessionResponse, ChatSessionUpdate, CitationResponse, FeedbackRequest, SupportedLanguagesResponse,
+    ChatSessionResponse, ChatSessionUpdate, CitationResponse, ExplainerResponse, FeedbackRequest, SupportedLanguagesResponse,
 )
 from app.services.chat import ChatService
+from app.services.explainers import ExplainerService, ready_message_ids
 
 router = APIRouter(prefix="/chat", tags=["chat"])
 logger = logging.getLogger(__name__)
@@ -30,11 +33,19 @@ def session_response(item: ChatSession) -> ChatSessionResponse:
     )
 
 
-def message_response(item: ChatMessage) -> ChatMessageResponse:
+def message_response(item: ChatMessage, *, has_explainer: bool = False, feedback=None) -> ChatMessageResponse:
     return ChatMessageResponse(
         id=str(item.id), role=item.role.value, content=item.content,
         status=item.status.value, sequence=item.sequence, grounded=item.grounded, language=item.language,
-        citations=[CitationResponse.from_stored(c) for c in item.citations], created_at=item.created_at,
+        citations=[CitationResponse.from_stored(c) for c in item.citations], has_explainer=has_explainer,
+        feedback=feedback, created_at=item.created_at,
+    )
+
+
+def explainer_response(explainer: MessageExplainer, *, quota=None) -> ExplainerResponse:
+    return ExplainerResponse(
+        message_id=str(explainer.message_id), language=explainer.language, storyboard=explainer.storyboard,
+        created_at=as_utc(explainer.updated_at), charged=quota is not None, quota=quota,
     )
 
 
@@ -81,7 +92,18 @@ async def history(session_id: str, current_user: User = Depends(current_user), p
     query = ChatMessage.find(ChatMessage.session_id == session.id)
     total = await query.count()
     items = await query.sort(+ChatMessage.sequence).skip((page - 1) * page_size).limit(page_size).to_list()
-    return ChatHistoryResponse(items=[message_response(x) for x in items], page=page, page_size=page_size, total=total)
+    answer_ids = [item.id for item in items if item.role.value == "assistant"]
+    explained = await ready_message_ids(answer_ids)
+    ratings = {
+        str(rating.message_id): rating.value
+        for rating in await MessageFeedback.find(
+            {"message_id": {"$in": answer_ids}, "user_id": str(current_user.id)}
+        ).to_list()
+    } if answer_ids else {}
+    return ChatHistoryResponse(
+        items=[message_response(x, has_explainer=str(x.id) in explained, feedback=ratings.get(str(x.id))) for x in items],
+        page=page, page_size=page_size, total=total,
+    )
 
 
 @router.post("/sessions/{session_id}/messages", response_model=dict)
@@ -166,3 +188,20 @@ async def feedback(message_id: str, data: FeedbackRequest, current_user: User = 
     if not result:
         raise HTTPException(404, "Assistant message not found")
     return {"success": True, "feedback": result.model_dump(mode="json")}
+
+
+@router.get("/messages/{message_id}/explainer", response_model=ExplainerResponse)
+async def get_explainer(message_id: str, current_user: User = Depends(current_user)) -> ExplainerResponse:
+    """The saved animated explainer for an answer; free to replay."""
+    explainer = await ExplainerService().get(current_user, message_id)
+    if explainer is None:
+        raise NotFoundError("No animation has been made for this answer yet.", code="explainer_not_found")
+    return explainer_response(explainer)
+
+
+@router.post("/messages/{message_id}/explainer", response_model=ExplainerResponse)
+async def create_explainer(message_id: str, request: Request, current_user: User = Depends(current_user)) -> ExplainerResponse:
+    """Builds an animated explainer from a grounded answer (one AI question), or returns the saved one."""
+    await enforce_rate_limit(request, bucket="chat-explainer", limit=10, identifier=str(current_user.id))
+    explainer, quota = await ExplainerService().create(current_user, message_id)
+    return explainer_response(explainer, quota=quota)

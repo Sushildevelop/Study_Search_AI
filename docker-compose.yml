@@ -16,7 +16,8 @@ services:
     ports: ["6333:6333", "6334:6334"]
     volumes: [qdrant_data:/qdrant/storage]
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:6333/readyz >/dev/null || exit 1"]
+      # Recent qdrant images ship without wget or curl, so ask /readyz over bash's /dev/tcp instead.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/6333 && printf 'GET /readyz HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3 && head -n1 <&3 | grep -q ' 200 '"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -36,16 +37,16 @@ services:
     build: ./backend
     restart: unless-stopped
     env_file: [./backend/.env]
-    ports: ["8000:8000"]
+    # host:container — uvicorn listens on 8000 inside the container; 8002 on the host avoids the other
+    # project on 8000 and matches API_PROXY_TARGET in frontend/.env.local.
+    ports: ["8002:8000"]
     environment:
-      # backend/.env points at localhost for running the API on the host; containers use service names.
-      MONGODB_URI: mongodb://mongodb:27017
+      # MONGODB_URI is read from backend/.env as-is (the Atlas cluster), so Docker and a host run share one
+      # database. Qdrant and Redis run in this stack, so their localhost URLs become container service names.
       QDRANT_URL: http://qdrant:6333
       REDIS_URL: redis://redis:6379/0
     volumes: ["ncert_documents:/app/data/documents"]
     depends_on:
-      mongodb:
-        condition: service_healthy
       qdrant:
         condition: service_healthy
       redis:
@@ -57,14 +58,11 @@ services:
     env_file: [./backend/.env]
     command: ["python", "-m", "app.workers.ncert_ingestion_worker"]
     environment:
-      # backend/.env points at localhost for running the API on the host; containers use service names.
-      MONGODB_URI: mongodb://mongodb:27017
+      # MONGODB_URI is read from backend/.env as-is (the Atlas cluster), same as the API.
       QDRANT_URL: http://qdrant:6333
       REDIS_URL: redis://redis:6379/0
     volumes: ["ncert_documents:/app/data/documents"]
     depends_on:
-      mongodb:
-        condition: service_healthy
       redis:
         condition: service_healthy
 

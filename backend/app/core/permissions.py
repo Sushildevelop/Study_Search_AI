@@ -3,7 +3,7 @@
 from app.models.auth import RoleName
 
 _CUSTOMER = frozenset({"chat:use", "profile:read", "profile:update"})
-_STAFF = _CUSTOMER | {"users:read", "content:read", "reports:read", "billing:read"}
+_STAFF = _CUSTOMER | {"users:read", "content:read", "reports:read", "billing:read", "reviews:manage"}
 _ADMIN = _STAFF | {
     "users:manage", "content:manage", "reports:manage", "system:read", "system:manage", "roles:manage", "billing:manage",
 }

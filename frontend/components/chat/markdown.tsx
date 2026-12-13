@@ -26,7 +26,7 @@ function CodeBlock({ language, children }: { language: string | null; children: 
     }
   };
   return (
-    <div className="group/code my-4 overflow-hidden rounded-xl border border-white/[0.08] bg-[#060c18]">
+    <div className="group/code my-4 overflow-hidden rounded-xl border border-white/[0.08] bg-[var(--app-code,#060c18)]">
       <div className="flex items-center justify-between border-b border-white/[0.06] px-3.5 py-1.5 text-[11px] text-slate-500">
         <span className="font-medium uppercase tracking-wider">{language ?? "code"}</span>
         <button

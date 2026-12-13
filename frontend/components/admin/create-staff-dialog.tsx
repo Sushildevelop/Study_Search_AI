@@ -93,7 +93,7 @@ export function CreateStaffDialog({ open, onClose, onCreated }: Props) {
         event.preventDefault();
         close();
       }}
-      className="m-auto w-[calc(100%-2rem)] max-w-lg rounded-[24px] border border-white/10 bg-[#0b1726] p-0 text-slate-100 shadow-2xl backdrop:bg-black/60 backdrop:backdrop-blur-sm"
+      className="m-auto w-[calc(100%-2rem)] max-w-lg rounded-[24px] border border-white/10 bg-[var(--app-pop,#0b1726)] p-0 text-slate-100 shadow-2xl backdrop:bg-black/60 backdrop:backdrop-blur-sm"
     >
       <div className="p-6 sm:p-7">
         <div className="mb-5 flex items-start justify-between gap-4">

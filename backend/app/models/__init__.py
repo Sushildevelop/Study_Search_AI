@@ -8,6 +8,7 @@ from app.models.auth import (
 )
 
 from app.models.ncert import IngestionJob, NCERTBook, NCERTChapter, NCERTChunk, NCERTDocument, NCERTSection
-from app.models.chat import ChatMessage, ChatSession, MessageFeedback
+from app.models.chat import ChatMessage, ChatSession, MessageExplainer, MessageFeedback
 from app.models.usage import AIUsage, DailyUserUsage
 from app.models.billing import BillingAccount, Payment, Subscription, WebhookEvent
+from app.models.mistakes import MistakeCheck

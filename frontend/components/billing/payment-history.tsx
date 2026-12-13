@@ -43,7 +43,7 @@ export function PaymentHistory({ reloadKey }: { reloadKey: string }) {
   }, [page, reloadKey, load]);
 
   return (
-    <section className="overflow-hidden rounded-3xl border border-white/10 bg-white/[0.03]">
+    <section className="app-card overflow-hidden rounded-3xl border border-white/10 bg-white/[0.03]">
       <div className="flex items-center justify-between gap-3 border-b border-white/[0.07] px-5 py-4 sm:px-6">
         <div className="flex items-center gap-3">
           <span className="grid h-10 w-10 place-items-center rounded-xl bg-cyan-300/10 text-cyan-200">

@@ -29,7 +29,7 @@ export function PlanCard({ plan, featured = false, current = false, showTrial = 
       whileHover={{ y: -6 }}
       className={`relative flex h-full flex-col rounded-[28px] p-6 sm:p-7 ${
         featured
-          ? "glow-border bg-gradient-to-b from-cyan-300/[0.09] via-[#0a1828] to-[#08131f] shadow-2xl shadow-cyan-900/20"
+          ? "glow-border bg-gradient-to-b from-cyan-300/[0.09] via-ink-850 to-ink-900 shadow-2xl shadow-cyan-900/20"
           : "border border-white/10 bg-white/[0.03]"
       }`}
     >

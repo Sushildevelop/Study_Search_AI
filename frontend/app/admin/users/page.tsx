@@ -1,10 +1,10 @@
 "use client";
 
-import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { ArrowLeft, Search, UserPlus } from "lucide-react";
+import { Search, UserPlus } from "lucide-react";
+import { PageHeader } from "@/components/layout/page-header";
 import { CreateStaffDialog } from "@/components/admin/create-staff-dialog";
-import { UserMenu } from "@/components/auth/user-menu";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Pagination } from "@/components/ui/pagination";
@@ -28,7 +28,12 @@ const STATUS_LABELS: Record<UserStatus, string> = {
 };
 
 export default function AdminUsersPage() {
-  const [filters, setFilters] = useState<UserFilters>({ page: 1, page_size: PAGE_SIZE });
+  const params = useSearchParams();
+  // Links from the dashboard's attention queue arrive with ?status=…
+  const [filters, setFilters] = useState<UserFilters>(() => {
+    const status = params.get("status");
+    return { page: 1, page_size: PAGE_SIZE, status: status && status in STATUS_LABELS ? (status as UserStatus) : undefined };
+  });
   const [search, setSearch] = useState("");
   const [data, setData] = useState<UserList | null>(null);
   const [error, setError] = useState("");
@@ -63,26 +68,20 @@ export default function AdminUsersPage() {
     setData((current) => current && { ...current, items: current.items.map((item) => (item.id === updated.id ? updated : item)) });
 
   return (
-    <main className="min-h-screen bg-[#050912] p-4 text-slate-100 sm:p-7">
-      <div className="mx-auto max-w-[1400px]">
-        <div className="mb-6 flex items-center justify-between">
-          <Link href="/admin" className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-300">
-            <ArrowLeft className="h-4 w-4" /> Control center
-          </Link>
-          <UserMenu />
-        </div>
-        <header className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
-          <div>
-            <div className="text-xs uppercase tracking-[.18em] text-slate-600">Administration</div>
-            <h1 className="mt-1 text-3xl font-semibold tracking-tight">Users</h1>
-            <p className="mt-2 text-sm text-slate-500">Customers sign up themselves. Staff and admin accounts are created here.</p>
-          </div>
-          <Button onClick={() => setDialogOpen(true)}>
-            <UserPlus className="h-4 w-4" /> Add staff member
-          </Button>
-        </header>
+    <div className="mx-auto max-w-[1400px] px-4 py-7 sm:px-8 sm:py-9">
+      <div>
+        <PageHeader
+          eyebrow="Administration"
+          title="Users"
+          description="Customers sign up themselves. Staff and admin accounts are created here."
+          actions={
+            <Button onClick={() => setDialogOpen(true)}>
+              <UserPlus className="h-4 w-4" /> Add staff member
+            </Button>
+          }
+        />
 
-        <section className="mt-6 overflow-hidden rounded-2xl border border-white/8 bg-white/[0.03]">
+        <section className="mt-6 overflow-hidden app-card rounded-2xl border border-white/8 bg-white/[0.03]">
           <div className="flex flex-col gap-3 border-b border-white/8 p-4 sm:flex-row">
             <label className="flex flex-1 items-center gap-2 rounded-xl border border-white/8 bg-black/10 px-3">
               <Search className="h-4 w-4 text-slate-600" />
@@ -157,7 +156,7 @@ export default function AdminUsersPage() {
         </section>
       </div>
       <CreateStaffDialog open={dialogOpen} onClose={() => setDialogOpen(false)} onCreated={() => void load(filters)} />
-    </main>
+    </div>
   );
 }
 

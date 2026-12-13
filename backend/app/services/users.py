@@ -2,6 +2,8 @@
 
 import re
 
+from beanie import PydanticObjectId
+from beanie.operators import In
 from pymongo.errors import DuplicateKeyError
 
 from app.core.clock import utc_now
@@ -139,3 +141,12 @@ async def list_users(
 
 def _is_object_id(value: str) -> bool:
     return bool(re.fullmatch(r"[0-9a-fA-F]{24}", value))
+
+
+async def users_by_id(user_ids: set[str]) -> dict[str, User]:
+    """Batch lookup for joining user names and emails onto rows; unknown or malformed ids are skipped."""
+    object_ids = [PydanticObjectId(value) for value in user_ids if value and PydanticObjectId.is_valid(value)]
+    if not object_ids:
+        return {}
+    users = await User.find(In(User.id, object_ids)).to_list()
+    return {str(user.id): user for user in users}

@@ -78,14 +78,15 @@ function ChangePasswordForm() {
 
   return (
     <>
-      <AppHeader subtitle="Account security" />
+      {/* A forced change has no sidebar (see AccountFrame), so keep the header with its sign-out menu. */}
+      {user?.must_change_password && <AppHeader subtitle="Account security" />}
       <div className="mx-auto max-w-lg py-10">
         {!required && (
           <Link href={ROUTES.account} className="mb-6 inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-300">
             <ArrowLeft className="h-4 w-4" /> Back to account
           </Link>
         )}
-        <div className="rounded-[24px] border border-white/10 bg-white/[0.04] p-6 sm:p-8">
+        <div className="app-card rounded-[24px] border border-white/10 bg-white/[0.04] p-6 sm:p-8">
           <span className="mb-5 grid h-12 w-12 place-items-center rounded-2xl bg-cyan-300/10 text-cyan-200 ring-1 ring-cyan-300/20">
             <ShieldCheck className="h-6 w-6" />
           </span>

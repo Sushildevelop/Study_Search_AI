@@ -1,12 +1,15 @@
+import re
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Response, status
 
 from app.api.dependencies import client_info, require_permission
-from app.core.clock import utc_now
 from app.core.exceptions import NotFoundError
 from app.models.auth import AuditLog, RoleName, User, UserSession, UserStatus
+from app.schemas.admin import AdminDashboardResponse, AuditLogListResponse, DashboardRange
 from app.schemas.auth import UserResponse
+from app.schemas.insights import LearnerWorkspaceResponse
+from app.schemas.staff import StaffMemberListResponse, StaffWorkspaceResponse
 from app.schemas.user_management import (
     StaffCreateRequest,
     StaffCreateResponse,
@@ -14,9 +17,12 @@ from app.schemas.user_management import (
     UserListResponse,
 )
 from app.services import users as user_service
+from app.services.admin_dashboard import audit_entry, build_dashboard
 from app.services.audit import record_audit
 from app.services.auth.context import ClientInfo
 from app.services.auth.sessions import revoke_session as revoke_user_session
+from app.services.learner_workspace import build_learner_workspace
+from app.services.staff_workspace import build_staff_workspace, list_staff_members
 
 router = APIRouter(prefix="/admin", tags=["Admin"])
 
@@ -71,43 +77,74 @@ async def revoke_user_sessions(
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-@router.get("/audit-logs")
+@router.get("/learners/{user_id}/workspace", response_model=LearnerWorkspaceResponse)
+async def learner_workspace(
+    user_id: str,
+    client: Client,
+    admin: User = Depends(require_permission("users:manage")),
+) -> LearnerWorkspaceResponse:
+    """A learner's dashboard (streak, activity, topics, recent chats and today's quota), as that learner sees it.
+
+    Admin only. Every view is written to the audit log.
+    """
+    return await build_learner_workspace(user_id, admin, client)
+
+
+@router.get("/staff-members", response_model=StaffMemberListResponse)
+async def staff_members(
+    _: User = Depends(require_permission("users:manage")),
+    q: str | None = Query(None, max_length=120),
+    page: int = Query(1, ge=1),
+    page_size: int = Query(12, ge=1, le=100),
+) -> StaffMemberListResponse:
+    """Staff accounts, newest first, with how many reviews each has done."""
+    return await list_staff_members(q=q, page=page, page_size=page_size)
+
+
+@router.get("/staff-members/{user_id}/workspace", response_model=StaffWorkspaceResponse)
+async def staff_workspace(
+    user_id: str,
+    client: Client,
+    admin: User = Depends(require_permission("users:manage")),
+) -> StaffWorkspaceResponse:
+    """A staff member's review work: stats, 12-week activity, recent reviews and recent actions.
+
+    Admin only. Every view is written to the audit log.
+    """
+    return await build_staff_workspace(user_id, admin, client)
+
+
+@router.get("/dashboard", response_model=AdminDashboardResponse)
+async def dashboard(
+    _: User = Depends(require_permission("system:read")),
+    range_key: DashboardRange = Query("30d", alias="range"),
+) -> AdminDashboardResponse:
+    """Counts, revenue, engagement and daily series for the range, each compared with the range before it."""
+    return await build_dashboard(range_key)
+
+
+@router.get("/audit-logs", response_model=AuditLogListResponse)
 async def audit_logs(
     _: User = Depends(require_permission("system:read")),
-    page: int = 1,
-    page_size: int = 50,
-):
-    page = max(page, 1)
-    page_size = min(max(page_size, 1), 100)
-    query = AuditLog.find_all()
-    total = await query.count()
-    items = await query.sort(-AuditLog.created_at).skip((page - 1) * page_size).limit(page_size).to_list()
-    return {
-        "success": True,
-        "items": [item.model_dump(mode="json") for item in items],
-        "page": page,
-        "page_size": page_size,
-        "total": total,
-    }
-
-
-@router.get("/overview")
-async def overview(_: User = Depends(require_permission("system:read"))):
-    return {
-        "success": True,
-        "users": {
-            "total": await User.count(),
-            "customers": await User.find(User.role_name == RoleName.CUSTOMER).count(),
-            "staff": await User.find(User.role_name == RoleName.STAFF).count(),
-            "admins": await User.find(User.role_name == RoleName.ADMIN).count(),
-        },
-        "sessions": {
-            "active": await UserSession.find(
-                UserSession.revoked_at == None,  # noqa: E711
-                UserSession.expires_at > utc_now(),
-            ).count()
-        },
-    }
+    page: int = Query(1, ge=1),
+    page_size: int = Query(50, ge=1, le=100),
+    action: str | None = Query(None, max_length=80, description="Action, or a prefix such as `billing.`"),
+    actor_user_id: str | None = Query(None, max_length=64),
+    target_id: str | None = Query(None, max_length=128),
+) -> AuditLogListResponse:
+    query: dict[str, object] = {}
+    if action and action.strip():
+        query["action"] = {"$regex": f"^{re.escape(action.strip())}"}
+    if actor_user_id:
+        query["actor_user_id"] = actor_user_id
+    if target_id:
+        query["target_id"] = target_id
+    finder = AuditLog.find(query)
+    total = await finder.count()
+    items = await finder.sort(-AuditLog.created_at).skip((page - 1) * page_size).limit(page_size).to_list()
+    users = await user_service.users_by_id({item.actor_user_id for item in items if item.actor_user_id})
+    return AuditLogListResponse(items=[audit_entry(item, users) for item in items], page=page, page_size=page_size,
+                                total=total)
 
 
 @router.delete("/sessions/{session_id}", status_code=status.HTTP_204_NO_CONTENT)

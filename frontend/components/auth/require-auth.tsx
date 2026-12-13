@@ -35,7 +35,7 @@ export function RequireAuth({ children, roles, allowPasswordChange = false }: Re
 
   if (roles && !roles.includes(user.role)) {
     return (
-      <main className="grid min-h-screen place-items-center bg-[#040b14] px-5 text-white">
+      <main className="grid min-h-screen place-items-center bg-[var(--app-bg,#040b14)] px-5 text-white">
         <div className="max-w-md text-center">
           <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-rose-400/10 text-rose-300">
             <ShieldAlert className="h-6 w-6" />

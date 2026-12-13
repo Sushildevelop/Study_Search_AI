@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { KeyRound, LogOut, Monitor, Smartphone, UserRound } from "lucide-react";
 import { RequireAuth } from "@/components/auth/require-auth";
-import { AppHeader } from "@/components/layout/app-header";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/field";
@@ -26,7 +25,6 @@ const LANGUAGES = [
 export default function AccountPage() {
   return (
     <RequireAuth>
-      <AppHeader subtitle="Account settings" />
       <div className="py-8">
         <h1 className="text-3xl font-semibold tracking-tight">Account</h1>
         <p className="mt-2 text-sm text-slate-400">Manage your profile, password and signed-in devices.</p>
@@ -42,7 +40,7 @@ export default function AccountPage() {
 
 function Card({ icon, title, description, children }: { icon: React.ReactNode; title: string; description: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-2xl border border-white/10 bg-white/[0.035] p-5 sm:p-6">
+    <section className="app-card rounded-2xl border border-white/10 bg-white/[0.035] p-5 sm:p-6">
       <div className="mb-5 flex items-start gap-3">
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-cyan-300/10 text-cyan-200 [&>svg]:h-5 [&>svg]:w-5">{icon}</span>
         <div>

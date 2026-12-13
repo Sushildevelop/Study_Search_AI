@@ -1,2 +1,9 @@
+import type { Viewport } from "next";
 import { MarketingShell } from "@/components/marketing/marketing-shell";
-export default function HomePage(){ return <MarketingShell/>; }
+
+// The landing page is the one bright screen, so the browser chrome matches it here only.
+export const viewport: Viewport = { themeColor: "#f6f6ff" };
+
+export default function HomePage() {
+  return <MarketingShell />;
+}

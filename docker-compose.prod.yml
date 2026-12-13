@@ -54,7 +54,7 @@ services:
       REDIS_URL: redis://redis:6379/0
       APP_ENV: production
     expose: ["8000"]
-    volumes: [ncert_documents:/app/data/documents]
+    volumes: [ncert_documents:/app/data/documents, mistake_pages:/app/data/mistakes]
     depends_on:
       mongodb: {condition: service_healthy}
       qdrant: {condition: service_healthy}
@@ -121,3 +121,4 @@ volumes:
   qdrant_data:
   redis_data:
   ncert_documents:
+  mistake_pages:

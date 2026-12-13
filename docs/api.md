@@ -29,7 +29,11 @@ Customers sign up themselves; staff and admin accounts are created by an adminis
 | `PATCH /users/me` | Update name and language. |
 
 Admin: `POST /admin/staff` (create staff/admin with a temporary password), `GET /admin/users?q=&role=&status=`,
-`PATCH /admin/users/{id}`, `POST /admin/users/{id}/sessions/revoke`, `DELETE /admin/sessions/{id}`.
+`PATCH /admin/users/{id}`, `POST /admin/users/{id}/sessions/revoke`, `DELETE /admin/sessions/{id}`,
+`GET /admin/dashboard?range=7d|30d|90d` (see [admin-dashboard.md](admin-dashboard.md)),
+`GET /admin/audit-logs?action=&actor_user_id=&target_id=` (`action` matches a prefix such as `billing.`).
+`GET /admin/billing/subscriptions` also accepts `q` (customer email, name or Razorpay subscription id) and returns
+`user_name` / `user_email`.
 
 Access tokens are short-lived. Refresh tokens use an HttpOnly cookie scoped to `/api/v1/auth` and server-side session tracking.
 
@@ -74,3 +78,17 @@ Administrative and staff routes remain permission protected. A frontend role or 
 ## Error behavior
 
 Authentication, authorization, rate-limit, validation, quota, and dependency failures are surfaced as API errors rather than silently converted into successful responses.
+
+## Mistake detector
+
+`/mistakes/*`: upload answer photos or a PDF, poll the check, read the pinned report. See
+[mistake-detector.md](mistake-detector.md).
+
+## Dashboards and animated explanations
+
+* Learner: `GET /usage/insights` (streak, 12-week activity, chapters explored, recent chats).
+* Staff (`reports:read`): `GET /staff/overview?range=7d|30d`, `GET /staff/reviews?status=open|resolved|dismissed|all`;
+  `POST /staff/reviews/{feedback_id}` with `{resolution: resolved|dismissed, note?}` (`reviews:manage`);
+  `GET /staff/learners?q=&sort=recent|active` (`users:read`). Re-rating an answer reopens its review.
+* Chat: `POST /chat/messages/{id}/explainer` (generate once, one AI question) and `GET` (free replay). See
+  [explainers.md](explainers.md).

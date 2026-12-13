@@ -21,6 +21,9 @@ export type ViewMessage = {
   question?: string;
   error?: ChatErrorInfo;
   feedback?: "positive" | "negative";
+  /** Assistant answers: the language it was written in, and whether an animated explainer exists. */
+  language?: ChatLanguage;
+  hasExplainer?: boolean;
 };
 
 export type SendOptions = { language: ChatLanguage; classLevel: number | null; subject: string | null };
@@ -45,6 +48,9 @@ function fromServer(message: ChatMessage, question?: string): ViewMessage {
     passages: null,
     question,
     error: message.status === "failed" ? describeChatError(500, null) : undefined,
+    language: message.language,
+    hasExplainer: Boolean(message.has_explainer),
+    feedback: message.feedback ?? undefined,
   };
 }
 
@@ -247,13 +253,13 @@ export function useChat({ onSessionCreated, onAnswered, onQuota }: Callbacks) {
   );
 
   const rate = useCallback(
-    async (key: string, value: "positive" | "negative") => {
+    async (key: string, value: "positive" | "negative", details?: { reason?: string; comment?: string }) => {
       const target = messages.find((m) => m.key === key);
       if (!target?.id) return;
       const previous = target.feedback;
       patch(key, { feedback: value });
       try {
-        await chatApi.feedback(target.id, value);
+        await chatApi.feedback(target.id, value, details);
       } catch {
         patch(key, { feedback: previous });
       }

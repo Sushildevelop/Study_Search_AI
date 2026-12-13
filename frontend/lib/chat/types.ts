@@ -36,6 +36,10 @@ export type ChatMessage = {
   grounded: boolean;
   language: ChatLanguage;
   citations: Citation[];
+  /** An animated explainer is ready to replay for this answer. */
+  has_explainer?: boolean;
+  /** The signed-in learner's own rating of this answer. */
+  feedback?: "positive" | "negative" | null;
   created_at: string;
 };
 

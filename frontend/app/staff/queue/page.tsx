@@ -1,1 +1,133 @@
-"use client"; import { CheckCircle2, ChevronRight, Clock3, FileCheck2, Flag, MessageSquareWarning } from "lucide-react"; const items=[["NCERT content review","Class 10 Science • Chapter 7","High","12m"],["Learner report","Answer citation issue","Medium","28m"],["AI quality check","Hindi grounding sample","Low","41m"],["Escalation","Support follow-up needed","High","1h"]]; export default function StaffQueue(){return <main className="min-h-screen bg-[#06101b] p-4 text-slate-100 sm:p-7"><div className="mx-auto max-w-[1250px]"><header><div className="text-xs uppercase tracking-[.18em] text-slate-600">Operations queue</div><h1 className="mt-1 text-3xl font-semibold">Content & Review Queue</h1><p className="mt-2 text-sm text-slate-500">Prioritize reviews and follow-ups using clear severity and SLA signals.</p></header><div className="mt-6 grid gap-3 sm:grid-cols-4"><Metric icon={<FileCheck2/>} label="Content review" value="8"/><Metric icon={<MessageSquareWarning/>} label="Learner reports" value="3"/><Metric icon={<Flag/>} label="Escalations" value="2"/><Metric icon={<Clock3/>} label="SLA at risk" value="1"/></div><section className="mt-5 overflow-hidden rounded-2xl border border-white/8 bg-white/[0.03]">{items.map(([title,meta,priority,time])=><div key={title} className="flex flex-col gap-3 border-b border-white/7 p-5 sm:flex-row sm:items-center"><div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/[0.04] text-slate-500"><FileCheck2 className="h-4.5 w-4.5"/></div><div className="min-w-0 flex-1"><div className="font-medium">{title}</div><div className="mt-1 text-sm text-slate-600">{meta}</div></div><span className={"rounded-full px-2.5 py-1 text-xs "+(priority==="High"?"bg-rose-300/8 text-rose-200":priority==="Medium"?"bg-amber-300/8 text-amber-200":"bg-cyan-300/8 text-cyan-200")}>{priority}</span><span className="text-xs text-slate-600">{time}</span><button className="grid h-9 w-9 place-items-center rounded-xl hover:bg-white/5"><ChevronRight className="h-4 w-4"/></button></div>)}</section><div className="mt-4 rounded-2xl border border-emerald-300/10 bg-emerald-300/[0.03] p-4 text-sm text-emerald-200"><CheckCircle2 className="mr-2 inline h-4 w-4"/> No overdue critical items.</div></div></main>} function Metric({icon,label,value}:{icon:React.ReactNode;label:string;value:string}){return <div className="rounded-2xl border border-white/8 bg-white/[0.03] p-4"><div className="text-cyan-200">{icon}</div><div className="mt-4 text-xs text-slate-600">{label}</div><div className="mt-1 text-xl font-semibold">{value}</div></div>}
+"use client";
+
+import { AnimatePresence, motion } from "framer-motion";
+import { CheckCircle2, ClipboardCheck } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { Empty } from "@/components/dashboard/primitives";
+import { PageHeader } from "@/components/layout/page-header";
+import { ReviewCard } from "@/components/staff/review-card";
+import { Alert } from "@/components/ui/alert";
+import { Pagination } from "@/components/ui/pagination";
+import { errorMessage } from "@/lib/api/errors";
+import { staffApi } from "@/lib/staff/api";
+import type { Resolution, ReviewFilter, ReviewItem, ReviewList } from "@/lib/staff/types";
+
+const PAGE_SIZE = 20;
+const FILTERS: { value: ReviewFilter; label: string }[] = [
+  { value: "open", label: "Open" },
+  { value: "resolved", label: "Resolved" },
+  { value: "dismissed", label: "Dismissed" },
+  { value: "all", label: "All" },
+];
+
+export default function StaffQueuePage() {
+  const [filter, setFilter] = useState<ReviewFilter>("open");
+  const [page, setPage] = useState(1);
+  const [data, setData] = useState<ReviewList | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      setData(await staffApi.reviews(filter, page, PAGE_SIZE));
+      setError("");
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setLoading(false);
+    }
+  }, [filter, page]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const resolve = async (item: ReviewItem, resolution: Resolution, note: string) => {
+    try {
+      const updated = await staffApi.resolve(item.id, resolution, note);
+      setNotice(resolution === "resolved" ? "Marked resolved." : "Dismissed.");
+      setData((current) => {
+        if (!current) return current;
+        // In the open view the item leaves the list; elsewhere it updates in place.
+        const items = filter === "open" ? current.items.filter((entry) => entry.id !== item.id) : current.items.map((entry) => (entry.id === item.id ? updated : entry));
+        return { ...current, items, open_total: Math.max(0, current.open_total - 1), total: filter === "open" ? current.total - 1 : current.total };
+      });
+      window.setTimeout(() => setNotice(""), 2500);
+    } catch (err) {
+      setError(errorMessage(err));
+    }
+  };
+
+  return (
+    <div className="mx-auto max-w-[1000px] px-4 py-7 sm:px-8 sm:py-9">
+      <PageHeader
+        eyebrow="Quality"
+        title="Review queue"
+        description="Answers learners rated “not helpful”. Read the question and the answer, check the sources, then resolve (something needed fixing) or dismiss (the answer was right). Re-rated answers come back here."
+      />
+
+      <div className="mt-6 flex flex-wrap items-center gap-2" role="tablist" aria-label="Review status">
+        {FILTERS.map((option) => (
+          <button
+            key={option.value}
+            type="button"
+            role="tab"
+            aria-selected={filter === option.value}
+            onClick={() => {
+              setFilter(option.value);
+              setPage(1);
+            }}
+            className={`relative rounded-full px-3.5 py-1.5 text-xs font-medium transition ${filter === option.value ? "text-white" : "text-slate-400 hover:text-slate-200"}`}
+          >
+            {filter === option.value && <motion.span layoutId="queue-filter" className="absolute inset-0 rounded-full bg-accent-500/25 ring-1 ring-accent-300/30" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
+            <span className="relative">
+              {option.label}
+              {option.value === "open" && data ? <span className="ml-1.5 tabular-nums text-slate-400">{data.open_total}</span> : null}
+            </span>
+          </button>
+        ))}
+        <AnimatePresence>
+          {notice && (
+            <motion.span initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }} className="ml-auto inline-flex items-center gap-1.5 text-xs text-emerald-300" role="status">
+              <CheckCircle2 className="h-3.5 w-3.5" /> {notice}
+            </motion.span>
+          )}
+        </AnimatePresence>
+      </div>
+
+      {error && <div className="mt-5"><Alert tone="error">{error}</Alert></div>}
+
+      <div className={`mt-5 space-y-2.5 transition-opacity ${loading ? "opacity-60" : ""}`}>
+        {!data && loading && [0, 1, 2].map((item) => <div key={item} className="shimmer h-[92px] rounded-2xl" />)}
+        {data && data.items.length === 0 && (
+          <Empty
+            icon={filter === "open" ? <CheckCircle2 className="h-5 w-5" /> : <ClipboardCheck className="h-5 w-5" />}
+            title={filter === "open" ? "Nothing to review" : "No reviews here yet"}
+            detail={filter === "open" ? "Every unhelpful rating has been looked at. New ones appear here as learners rate answers." : undefined}
+          />
+        )}
+        <AnimatePresence initial={false}>
+          {data?.items.map((item, index) => (
+            <motion.div
+              key={item.id}
+              layout
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0, transition: { delay: Math.min(index * 0.04, 0.3) } }}
+              exit={{ opacity: 0, x: 40, height: 0, marginTop: 0, transition: { duration: 0.3 } }}
+            >
+              <ReviewCard item={item} onResolve={resolve} defaultOpen={filter === "open" && index === 0} />
+            </motion.div>
+          ))}
+        </AnimatePresence>
+      </div>
+
+      {data && data.total > PAGE_SIZE && (
+        <div className="mt-4 overflow-hidden rounded-2xl border border-white/[0.07]">
+          <Pagination page={page} pageSize={PAGE_SIZE} total={data.total} noun="review" disabled={loading} onPageChange={setPage} />
+        </div>
+      )}
+    </div>
+  );
+}

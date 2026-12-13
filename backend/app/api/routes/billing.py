@@ -1,7 +1,7 @@
+import re
 from typing import Annotated
 
 from beanie import PydanticObjectId
-from beanie.operators import In
 from fastapi import APIRouter, Depends, Header, Query, Request, status
 from fastapi.responses import JSONResponse
 
@@ -34,12 +34,15 @@ from app.services.auth.context import ClientInfo
 from app.services.billing import subscriptions as billing
 from app.services.billing.plans import list_plans
 from app.services.billing.webhooks import handle_webhook, replay_event
+from app.services.users import users_by_id
 
 router = APIRouter(prefix="/billing", tags=["Billing"])
 admin_router = APIRouter(prefix="/admin/billing", tags=["Admin"])
 
 Client = Annotated[ClientInfo, Depends(client_info)]
 WEBHOOK_PATH = "/api/v1/billing/webhooks/razorpay"
+# Bound on users matched by an admin search before filtering their subscriptions.
+SEARCH_USER_LIMIT = 200
 
 
 async def _billing_overview(user: User) -> BillingStatusResponse:
@@ -165,17 +168,29 @@ async def admin_list_subscriptions(
     page_size: int = Query(25, ge=1, le=100),
     status_filter: Annotated[list[SubscriptionStatus] | None, Query(alias="status")] = None,
     user_id: str | None = Query(None, max_length=64),
+    q: str | None = Query(None, max_length=120, description="Customer email or name, or a Razorpay subscription id"),
 ) -> AdminSubscriptionListResponse:
-    filters = []
+    query: dict[str, object] = {}
     if status_filter:
-        filters.append(In(Subscription.status, [item.value for item in status_filter]))
+        query["status"] = {"$in": [item.value for item in status_filter]}
     if user_id:
-        filters.append(Subscription.user_id == user_id)
-    query = Subscription.find(*filters)
-    total = await query.count()
-    items = await query.sort(-Subscription.created_at).skip((page - 1) * page_size).limit(page_size).to_list()
-    return AdminSubscriptionListResponse(items=[AdminSubscriptionResponse.from_subscription(item) for item in items],
-                                         page=page, page_size=page_size, total=total)
+        query["user_id"] = user_id
+    if q and q.strip():
+        needle = q.strip()
+        pattern = {"$regex": re.escape(needle), "$options": "i"}
+        matches = await User.find({"$or": [{"email": pattern}, {"full_name": pattern}]}).limit(SEARCH_USER_LIMIT).to_list()
+        query["$or"] = [
+            {"user_id": {"$in": [str(user.id) for user in matches]}},
+            {"provider_subscription_id": needle},
+        ]
+    finder = Subscription.find(query)
+    total = await finder.count()
+    items = await finder.sort(-Subscription.created_at).skip((page - 1) * page_size).limit(page_size).to_list()
+    users = await users_by_id({item.user_id for item in items})
+    return AdminSubscriptionListResponse(
+        items=[AdminSubscriptionResponse.from_subscription(item, users.get(item.user_id)) for item in items],
+        page=page, page_size=page_size, total=total,
+    )
 
 
 async def _subscription_or_404(subscription_id: str) -> Subscription:
@@ -188,12 +203,17 @@ async def _subscription_or_404(subscription_id: str) -> Subscription:
     return subscription
 
 
+async def _admin_subscription(subscription: Subscription) -> AdminSubscriptionResponse:
+    users = await users_by_id({subscription.user_id})
+    return AdminSubscriptionResponse.from_subscription(subscription, users.get(subscription.user_id))
+
+
 @admin_router.get("/subscriptions/{subscription_id}", response_model=AdminSubscriptionResponse)
 async def admin_get_subscription(
     subscription_id: str,
     _: Annotated[User, Depends(require_permission("billing:read"))],
 ) -> AdminSubscriptionResponse:
-    return AdminSubscriptionResponse.from_subscription(await _subscription_or_404(subscription_id))
+    return await _admin_subscription(await _subscription_or_404(subscription_id))
 
 
 @admin_router.post("/subscriptions/{subscription_id}/sync", response_model=AdminSubscriptionResponse)
@@ -203,7 +223,7 @@ async def admin_sync_subscription(
 ) -> AdminSubscriptionResponse:
     billing.ensure_billing_enabled()
     subscription = await billing.sync_subscription(await _subscription_or_404(subscription_id), source="admin")
-    return AdminSubscriptionResponse.from_subscription(subscription)
+    return await _admin_subscription(subscription)
 
 
 @admin_router.post("/reconcile", response_model=ReconcileResponse)

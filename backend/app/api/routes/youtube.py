@@ -15,9 +15,10 @@ async def recommendations(data: YouTubeRecommendationRequest, current_user=Depen
     try:
         redis = await connect_redis()
         key = f"studysearch:youtube:rate:{current_user.id}"
-        count = await redis.incr(key)
-        if count == 1:
-            await redis.expire(key, 60)
+        # INCR and EXPIRE in one transaction: a failure between them would leave a counter that never
+        # expires and block the learner for good. NX keeps the window fixed.
+        async with redis.pipeline(transaction=True) as pipe:
+            count, _ = await pipe.incr(key).expire(key, 60, nx=True).execute()
         if count > settings.youtube_rate_limit_per_minute:
             raise HTTPException(status_code=429, detail="YouTube recommendation rate limit exceeded. Try again shortly.")
     except HTTPException:

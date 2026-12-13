@@ -4,6 +4,7 @@ from typing import Annotated
 from pydantic import BaseModel, StringConstraints
 
 from app.core.clock import as_utc
+from app.models.auth import User
 from app.models.billing import (
     Payment,
     PaymentPurpose,
@@ -194,9 +195,12 @@ class AdminSubscriptionResponse(SubscriptionResponse):
     paid_count: int
     last_event_at: datetime | None
     last_synced_at: datetime | None
+    # Joined from the user record by the admin routes; None when the account no longer exists.
+    user_name: str | None = None
+    user_email: str | None = None
 
     @classmethod
-    def from_subscription(cls, subscription: Subscription) -> "AdminSubscriptionResponse":
+    def from_subscription(cls, subscription: Subscription, user: User | None = None) -> "AdminSubscriptionResponse":
         base = SubscriptionResponse.from_subscription(subscription).model_dump()
         return cls(
             **base,
@@ -205,6 +209,8 @@ class AdminSubscriptionResponse(SubscriptionResponse):
             paid_count=subscription.paid_count,
             last_event_at=_utc(subscription.last_event_at),
             last_synced_at=_utc(subscription.last_synced_at),
+            user_name=user.full_name if user else None,
+            user_email=user.email if user else None,
         )
 
 

@@ -104,6 +104,8 @@ export type AdminSubscription = Subscription & {
   paid_count: number;
   last_event_at: string | null;
   last_synced_at: string | null;
+  user_name: string | null;
+  user_email: string | null;
 };
 
 export type WebhookEvent = {

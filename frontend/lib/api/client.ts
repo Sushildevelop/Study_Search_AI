@@ -7,7 +7,8 @@ type Json = Record<string, unknown> | unknown[];
 
 export type RequestOptions = {
   method?: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
-  body?: Json;
+  /** JSON-encoded, or sent as-is for file uploads (the browser sets the multipart boundary). */
+  body?: Json | FormData;
   query?: Record<string, string | number | undefined | null>;
   /** Attach the access token and transparently refresh it once on expiry. Defaults to true. */
   auth?: boolean;
@@ -103,12 +104,13 @@ export async function apiStream(path: string, options: RequestOptions, onEvent: 
 
 function send(path: string, options: RequestOptions, token: string | null, accept = "application/json"): Promise<Response> {
   const headers: Record<string, string> = { Accept: accept };
-  if (options.body !== undefined) headers["Content-Type"] = "application/json";
+  const multipart = typeof FormData !== "undefined" && options.body instanceof FormData;
+  if (options.body !== undefined && !multipart) headers["Content-Type"] = "application/json";
   if (token) headers.Authorization = `Bearer ${token}`;
   return fetch(buildUrl(path, options.query), {
     method: options.method ?? (options.body ? "POST" : "GET"),
     headers,
-    body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+    body: options.body === undefined ? undefined : multipart ? (options.body as FormData) : JSON.stringify(options.body),
     credentials: "include",
     cache: "no-store",
     signal: options.signal,

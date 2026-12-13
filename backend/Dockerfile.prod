@@ -16,7 +16,9 @@ RUN pip install --no-cache-dir --upgrade pip \
 
 COPY app ./app
 
-RUN mkdir -p /app/data/documents \
+# Both volume mount points must exist and belong to appuser: Docker creates a missing mount point as root,
+# and the non-root app could then not save uploaded answer sheets.
+RUN mkdir -p /app/data/documents /app/data/mistakes \
     && chown -R appuser:appgroup /app
 
 USER appuser

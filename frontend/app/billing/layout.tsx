@@ -1,12 +1,18 @@
+import type { Viewport } from "next";
 import { RequireAuth } from "@/components/auth/require-auth";
+import { LearnerShell } from "@/components/learner/learner-shell";
 
+export const viewport: Viewport = { themeColor: "#f6f6ff" };
+
+// `app-light` puts billing on the same bright theme as the learner dashboard (see globals.css).
 export default function BillingLayout({ children }: { children: React.ReactNode }) {
   return (
-    <RequireAuth roles={["CUSTOMER"]}>
-      <main className="min-h-screen bg-[#06111f] text-slate-100">
-        <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(circle_at_85%_5%,rgba(34,211,238,.13),transparent_32%),radial-gradient(circle_at_10%_60%,rgba(99,102,241,.09),transparent_30%)]" aria-hidden />
-        <div className="relative mx-auto max-w-5xl px-5 py-5 sm:px-8">{children}</div>
-      </main>
-    </RequireAuth>
+    <div className="app-light">
+      <RequireAuth roles={["CUSTOMER"]}>
+        <LearnerShell>
+          <div className="relative mx-auto max-w-5xl px-4 pb-4 pt-2 sm:px-8">{children}</div>
+        </LearnerShell>
+      </RequireAuth>
+    </div>
   );
 }

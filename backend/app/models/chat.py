@@ -3,7 +3,7 @@ from enum import Enum
 
 from beanie import Document, PydanticObjectId
 from pydantic import Field
-from pymongo import ASCENDING, IndexModel
+from pymongo import ASCENDING, DESCENDING, IndexModel
 
 from app.core.clock import utc_now
 
@@ -77,6 +77,13 @@ class MessageFeedbackValue(str, Enum):
     NEGATIVE = "negative"
 
 
+class ReviewResolution(str, Enum):
+    # The answer was wrong or unhelpful and the cause was handled (content fixed, issue filed).
+    RESOLVED = "resolved"
+    # The rating needs no action (the answer was correct, or the question was out of scope).
+    DISMISSED = "dismissed"
+
+
 class MessageFeedback(Document):
     message_id: PydanticObjectId
     session_id: PydanticObjectId
@@ -84,6 +91,11 @@ class MessageFeedback(Document):
     value: MessageFeedbackValue
     reason: str | None = None
     comment: str | None = None
+    # Staff review of negative ratings. Re-rating a message reopens it.
+    resolution: ReviewResolution | None = None
+    review_note: str | None = None
+    reviewed_by: str | None = None
+    reviewed_at: datetime | None = None
     created_at: datetime = Field(default_factory=utc_now)
 
     class Settings:
@@ -94,4 +106,40 @@ class MessageFeedback(Document):
             "session_id",
             "user_id",
             "created_at",
+            # The staff review queue: open negative ratings, newest first.
+            IndexModel([("value", ASCENDING), ("resolution", ASCENDING), ("created_at", DESCENDING)]),
+        ]
+
+
+class ExplainerStatus(str, Enum):
+    GENERATING = "generating"
+    READY = "ready"
+    FAILED = "failed"
+
+
+class MessageExplainer(Document):
+    """The animated storyboard for one assistant answer, generated once and replayed from here."""
+
+    message_id: PydanticObjectId
+    session_id: PydanticObjectId
+    user_id: str
+    language: SupportedLanguage = SupportedLanguage.ENGLISH
+    status: ExplainerStatus = ExplainerStatus.GENERATING
+    version: str = "storyboard-v1"
+    # A validated ``app.animation.storyboard.Storyboard``; empty until READY.
+    storyboard: dict = Field(default_factory=dict)
+    model_name: str | None = None
+    latency_ms: int | None = None
+    error: str | None = None
+    started_at: datetime = Field(default_factory=utc_now)
+    created_at: datetime = Field(default_factory=utc_now)
+    updated_at: datetime = Field(default_factory=utc_now)
+
+    class Settings:
+        name = "message_explainers"
+        indexes = [
+            # One explainer per answer; also the lock that stops two generations running at once.
+            IndexModel([("message_id", ASCENDING)], unique=True),
+            IndexModel([("user_id", ASCENDING), ("created_at", DESCENDING)]),
+            "status",
         ]

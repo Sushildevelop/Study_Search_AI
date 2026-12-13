@@ -13,6 +13,9 @@ StudySearch AI is a bilingual NCERT-grounded learning platform. The documentatio
 - [Testing](testing.md)
 - [Operations Runbook](operations.md)
 - [Payments and Subscriptions (Razorpay)](payments.md)
+- [Admin Dashboard: metric definitions](admin-dashboard.md)
+- [Animated explanations in chat](explainers.md)
+- [AI Mistake Detector](mistake-detector.md)
 
 ## Source of truth
 

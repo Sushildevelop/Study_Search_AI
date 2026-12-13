@@ -5,6 +5,9 @@ import { AlertTriangle, Check, CircleSlash, Copy, RotateCcw, SearchX, ShieldAler
 import { memo, useId, useState, type ReactNode } from "react";
 import { evidenceOf, type Evidence } from "@/lib/chat/format";
 import type { ViewMessage } from "@/lib/chat/use-chat";
+import { ExplainerLauncher } from "@/components/explainer/launcher";
+import { FeedbackReasons } from "./feedback-reasons";
+import { RelatedVideos } from "./related-videos";
 import { ActivityIndicator } from "./activity-indicator";
 import { AnswerMarkdown } from "./markdown";
 import { SourcesPanel, SourcesProvider } from "./sources";
@@ -112,11 +115,12 @@ function AssistantMark({ live }: { live: boolean }) {
 type AssistantProps = {
   message: ViewMessage;
   onRetry: (key: string) => void;
-  onRate: (key: string, value: "positive" | "negative") => void;
+  onRate: (key: string, value: "positive" | "negative", details?: { reason?: string; comment?: string }) => void;
 };
 
 export const AssistantMessage = memo(function AssistantMessage({ message, onRetry, onRate }: AssistantProps) {
   const { copied, copy } = useCopy();
+  const [askReason, setAskReason] = useState(false);
   const streaming = message.status === "streaming";
   const finished = message.status === "complete";
 
@@ -174,6 +178,13 @@ export const AssistantMessage = memo(function AssistantMessage({ message, onRetr
 
           {finished && <SourcesPanel citations={message.citations} />}
 
+          {/* Only answers backed by NCERT passages can be animated: every scene must rest on evidence. */}
+          {finished && message.id && message.citations.length > 0 && (
+            <ExplainerLauncher messageId={message.id} ready={Boolean(message.hasExplainer)} language={message.language ?? "en"} citations={message.citations} />
+          )}
+
+          {finished && message.question && <RelatedVideos question={message.question} language={message.language ?? "auto"} />}
+
           {finished && (
             <div className="mt-2 flex items-center gap-0.5 opacity-100 transition-opacity duration-200 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
               <ActionButton label={copied ? "Copied" : "Copy answer"} onClick={() => void copy(message.content)}>
@@ -184,12 +195,24 @@ export const AssistantMessage = memo(function AssistantMessage({ message, onRetr
                   <ActionButton label="Helpful" active={message.feedback === "positive"} onClick={() => onRate(message.key, "positive")}>
                     <ThumbsUp className="h-3.5 w-3.5" />
                   </ActionButton>
-                  <ActionButton label="Not helpful" active={message.feedback === "negative"} onClick={() => onRate(message.key, "negative")}>
+                  <ActionButton label="Not helpful" active={message.feedback === "negative"} onClick={() => {
+                      // A first "not helpful" asks why; the rating itself is saved immediately.
+                      if (message.feedback !== "negative") setAskReason(true);
+                      onRate(message.key, "negative");
+                    }}>
                     <ThumbsDown className="h-3.5 w-3.5" />
                   </ActionButton>
                 </>
               )}
             </div>
+          )}
+
+          {message.id && (
+            <FeedbackReasons
+              open={askReason}
+              onClose={() => setAskReason(false)}
+              onSubmit={(details) => onRate(message.key, "negative", details)}
+            />
           )}
         </div>
       </motion.article>

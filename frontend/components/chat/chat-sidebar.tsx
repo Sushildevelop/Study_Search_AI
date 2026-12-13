@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { Archive, Check, LayoutDashboard, MessageSquare, MoreHorizontal, PanelLeftClose, Pencil, Plus, Search, Sparkles, X } from "lucide-react";
+import { Archive, Check, LayoutDashboard, MessageSquare, MoreHorizontal, PanelLeftClose, Pencil, Plus, ScanSearch, Search, Sparkles, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { UserMenu } from "@/components/auth/user-menu";
+import { useAuth } from "@/lib/auth/auth-context";
+import { homeFor } from "@/lib/auth/routes";
 import { groupSessions } from "@/lib/chat/format";
 import type { ChatSession } from "@/lib/chat/types";
 
@@ -178,6 +180,7 @@ function SessionItem({ session, active, onSelect, onRename, onArchive }: {
 }
 
 export function ChatSidebar({ sessions, loading, error, hasMore, activeId, onSelect, onNew, onRename, onArchive, onLoadMore, onRetry, onClose }: Props) {
+  const { user } = useAuth();
   const [query, setQuery] = useState("");
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -278,10 +281,18 @@ export function ChatSidebar({ sessions, loading, error, hasMore, activeId, onSel
 
       <div className="flex items-center gap-2 border-t border-white/[0.06] p-3">
         <Link
-          href="/dashboard"
+          href={user ? homeFor(user) : "/dashboard"}
           className="flex flex-1 items-center gap-2 rounded-xl px-2.5 py-2 text-[13px] text-slate-400 transition hover:bg-white/[0.04] hover:text-white"
         >
           <LayoutDashboard className="h-4 w-4" /> Workspace
+        </Link>
+        <Link
+          href="/check"
+          title="Mistake detector"
+          aria-label="Mistake detector"
+          className="grid h-9 w-9 place-items-center rounded-xl text-slate-400 transition hover:bg-glow-300/10 hover:text-glow-300"
+        >
+          <ScanSearch className="h-4 w-4" />
         </Link>
         <UserMenu placement="up" />
       </div>

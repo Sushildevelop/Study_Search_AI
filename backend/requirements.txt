@@ -18,6 +18,9 @@ qdrant-client>=1.15,<2.0           # Vector search for NCERT chunks
 # --- AI & content ---
 openai>=1.100,<2.0                 # Chat and embeddings
 pypdf>=5.9,<6.0                    # NCERT PDF text extraction
+pillow>=11.0,<13.0                 # Mistake detector: photo clean-up and resizing
+pypdfium2>=4.30,<6.0               # Mistake detector: render answer-sheet PDFs to images (Apache/BSD licence)
+sympy>=1.13,<2.0                   # Mistake detector: verify arithmetic and algebra steps
 
 # --- Security ---
 PyJWT>=2.10,<3.0                   # Access/refresh tokens

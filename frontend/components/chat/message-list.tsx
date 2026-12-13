@@ -13,7 +13,7 @@ type Props = {
   messages: ViewMessage[];
   olderHidden: number;
   onRetry: (key: string) => void;
-  onRate: (key: string, value: "positive" | "negative") => void;
+  onRate: (key: string, value: "positive" | "negative", details?: { reason?: string; comment?: string }) => void;
 };
 
 export function MessageList({ messages, olderHidden, onRetry, onRate }: Props) {

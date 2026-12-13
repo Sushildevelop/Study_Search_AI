@@ -21,7 +21,7 @@ export function UsageRing({ usage }: { usage: UsageStatus }) {
     <div className="flex items-center gap-5">
       <div className="relative shrink-0" style={{ width: SIZE, height: SIZE }}>
         <svg width={SIZE} height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`} className="-rotate-90" aria-hidden>
-          <circle cx={SIZE / 2} cy={SIZE / 2} r={RADIUS} fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth={STROKE} />
+          <circle cx={SIZE / 2} cy={SIZE / 2} r={RADIUS} fill="none" stroke="rgb(var(--app-fg, 255 255 255) / 0.06)" strokeWidth={STROKE} />
           <motion.circle
             cx={SIZE / 2}
             cy={SIZE / 2}

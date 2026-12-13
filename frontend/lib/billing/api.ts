@@ -24,7 +24,7 @@ export const billingApi = {
     apiRequest<Page<Payment>>("/billing/payments", { query: { page, page_size } }),
 };
 
-export type SubscriptionFilters = { page: number; page_size: number; status?: SubscriptionStatus; user_id?: string };
+export type SubscriptionFilters = { page: number; page_size: number; status?: SubscriptionStatus; user_id?: string; q?: string };
 export type WebhookFilters = { page: number; page_size: number; status?: WebhookEventStatus; event_type?: string };
 
 export const adminBillingApi = {

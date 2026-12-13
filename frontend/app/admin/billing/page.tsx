@@ -1,11 +1,12 @@
 "use client";
 
-import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, CreditCard, RefreshCw, RotateCcw, Search, Webhook, X } from "lucide-react";
+import { CreditCard, RefreshCw, RotateCcw, Search, Webhook, X } from "lucide-react";
 import { StatusPill } from "@/components/billing/status-pill";
-import { UserMenu } from "@/components/auth/user-menu";
+import { PageHeader } from "@/components/layout/page-header";
+import { Avatar } from "@/components/dashboard/primitives";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Pagination } from "@/components/ui/pagination";
@@ -25,7 +26,8 @@ const WEBHOOK_STATUS: Record<WebhookEventStatus, { label: string; tone: "emerald
 };
 
 export default function AdminBillingPage() {
-  const [tab, setTab] = useState<Tab>("subscriptions");
+  const params = useSearchParams();
+  const [tab, setTab] = useState<Tab>(() => (params.get("tab") === "webhooks" ? "webhooks" : "subscriptions"));
   const [reconciling, setReconciling] = useState(false);
   const [banner, setBanner] = useState<{ tone: "success" | "error"; message: string } | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
@@ -48,24 +50,18 @@ export default function AdminBillingPage() {
   };
 
   return (
-    <main className="min-h-screen bg-[#050912] p-4 text-slate-100 sm:p-7">
-      <div className="mx-auto max-w-[1400px]">
-        <div className="mb-6 flex items-center justify-between">
-          <Link href="/admin" className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-300">
-            <ArrowLeft className="h-4 w-4" /> Control center
-          </Link>
-          <UserMenu />
-        </div>
-        <header className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
-          <div>
-            <div className="text-xs uppercase tracking-[.18em] text-slate-600">Administration</div>
-            <h1 className="mt-1 text-3xl font-semibold tracking-tight">Billing</h1>
-            <p className="mt-2 text-sm text-slate-500">Razorpay subscriptions and webhook deliveries. Sync pulls the latest state from Razorpay.</p>
-          </div>
-          <Button variant="secondary" onClick={() => void reconcile()} loading={reconciling}>
-            {!reconciling && <RefreshCw className="h-4 w-4" />} Run reconcile
-          </Button>
-        </header>
+    <div className="mx-auto max-w-[1400px] px-4 py-7 sm:px-8 sm:py-9">
+      <div>
+        <PageHeader
+          eyebrow="Administration"
+          title="Billing"
+          description="Razorpay subscriptions and webhook deliveries. Sync pulls the latest state from Razorpay."
+          actions={
+            <Button variant="secondary" onClick={() => void reconcile()} loading={reconciling}>
+              {!reconciling && <RefreshCw className="h-4 w-4" />} Run reconcile
+            </Button>
+          }
+        />
 
         {banner && (
           <div className="mt-5">
@@ -73,7 +69,7 @@ export default function AdminBillingPage() {
           </div>
         )}
 
-        <div className="mt-6 inline-flex rounded-2xl border border-white/8 bg-white/[0.03] p-1" role="tablist">
+        <div className="mt-6 inline-flex app-card rounded-2xl border border-white/8 bg-white/[0.03] p-1" role="tablist">
           {(
             [
               ["subscriptions", "Subscriptions", CreditCard],
@@ -101,7 +97,7 @@ export default function AdminBillingPage() {
           </motion.div>
         </AnimatePresence>
       </div>
-    </main>
+    </div>
   );
 }
 
@@ -139,7 +135,7 @@ function SubscriptionsPanel({ reloadKey }: { reloadKey: number }) {
   useEffect(() => {
     const timer = setTimeout(() => {
       const value = userSearch.trim() || undefined;
-      setFilters((current) => (current.user_id === value ? current : { ...current, user_id: value, page: 1 }));
+      setFilters((current) => (current.q === value ? current : { ...current, q: value, page: 1 }));
     }, 300);
     return () => clearTimeout(timer);
   }, [userSearch]);
@@ -158,16 +154,16 @@ function SubscriptionsPanel({ reloadKey }: { reloadKey: number }) {
   };
 
   return (
-    <section className="mt-4 overflow-hidden rounded-2xl border border-white/8 bg-white/[0.03]">
+    <section className="mt-4 overflow-hidden app-card rounded-2xl border border-white/8 bg-white/[0.03]">
       <div className="flex flex-col gap-3 border-b border-white/8 p-4 sm:flex-row">
         <label className="flex flex-1 items-center gap-2 rounded-xl border border-white/8 bg-black/10 px-3">
           <Search className="h-4 w-4 text-slate-600" />
-          <span className="sr-only">Filter by user ID</span>
+          <span className="sr-only">Search subscriptions</span>
           <input
             value={userSearch}
             onChange={(event) => setUserSearch(event.target.value)}
-            placeholder="Filter by user ID"
-            maxLength={64}
+            placeholder="Search by customer email, name or Razorpay ID"
+            maxLength={120}
             className="w-full bg-transparent py-2.5 text-sm outline-none placeholder:text-slate-700"
           />
         </label>
@@ -193,9 +189,10 @@ function SubscriptionsPanel({ reloadKey }: { reloadKey: number }) {
       )}
 
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[980px] text-left text-sm">
+        <table className="w-full min-w-[1120px] text-left text-sm">
           <thead className="bg-black/10 text-xs uppercase tracking-wider text-slate-600">
             <tr>
+              <th className="px-5 py-4">Customer</th>
               <th className="px-5 py-4">Subscription</th>
               <th className="px-5 py-4">Status</th>
               <th className="px-5 py-4">Amount</th>
@@ -209,8 +206,17 @@ function SubscriptionsPanel({ reloadKey }: { reloadKey: number }) {
             {data?.items.map((sub) => (
               <tr key={sub.id} className="cursor-pointer border-t border-white/6 transition hover:bg-white/[0.02]" onClick={() => setSelected(sub)}>
                 <td className="px-5 py-4">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <Avatar name={sub.user_name} email={sub.user_email} id={sub.user_id} size={30} />
+                    <div className="min-w-0">
+                      <div className="truncate text-slate-200">{sub.user_name ?? "Deleted account"}</div>
+                      <div className="truncate text-xs text-slate-500">{sub.user_email ?? sub.user_id}</div>
+                    </div>
+                  </div>
+                </td>
+                <td className="px-5 py-4">
                   <div className="font-mono text-xs text-slate-200">{sub.provider_subscription_id}</div>
-                  <div className="mt-0.5 font-mono text-[11px] text-slate-600">user {sub.user_id}</div>
+                  <div className="mt-0.5 text-[11px] capitalize text-slate-600">{sub.plan_code} plan</div>
                 </td>
                 <td className="px-5 py-4">
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -238,8 +244,8 @@ function SubscriptionsPanel({ reloadKey }: { reloadKey: number }) {
                 </td>
               </tr>
             ))}
-            {data && data.items.length === 0 && <EmptyRow colSpan={7} text="No subscriptions match these filters." />}
-            {!data && loading && <EmptyRow colSpan={7} text="Loading subscriptions…" />}
+            {data && data.items.length === 0 && <EmptyRow colSpan={8} text="No subscriptions match these filters." />}
+            {!data && loading && <EmptyRow colSpan={8} text="Loading subscriptions…" />}
           </tbody>
         </table>
       </div>
@@ -272,6 +278,7 @@ function SubscriptionDrawer({
     ? [
         ["Local ID", subscription.id],
         ["Razorpay ID", subscription.provider_subscription_id],
+        ["Customer", subscription.user_name ? `${subscription.user_name} (${subscription.user_email})` : "Deleted account"],
         ["User ID", subscription.user_id],
         ["Customer ID", subscription.provider_customer_id ?? "—"],
         ["Plan", subscription.plan_code],
@@ -299,7 +306,7 @@ function SubscriptionDrawer({
             role="dialog"
             aria-modal="true"
             aria-label="Subscription details"
-            className="fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l border-white/10 bg-[#0a1422] shadow-2xl"
+            className="fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l border-white/10 bg-[var(--app-pop,#0a1422)] shadow-2xl"
             initial={{ x: "100%" }}
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
@@ -365,7 +372,7 @@ function WebhooksPanel({ reloadKey }: { reloadKey: number }) {
   };
 
   return (
-    <section className="mt-4 overflow-hidden rounded-2xl border border-white/8 bg-white/[0.03]">
+    <section className="mt-4 overflow-hidden app-card rounded-2xl border border-white/8 bg-white/[0.03]">
       <div className="flex flex-col gap-3 border-b border-white/8 p-4 sm:flex-row">
         <label className="flex flex-1 items-center gap-2 rounded-xl border border-white/8 bg-black/10 px-3">
           <Search className="h-4 w-4 text-slate-600" />

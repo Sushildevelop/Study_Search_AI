@@ -16,6 +16,7 @@ import type { UsageStatus } from "@/lib/usage/types";
 import { ThinkingMark } from "./activity-indicator";
 import { ChatSidebar } from "./chat-sidebar";
 import { Composer, type ComposerHandle } from "./composer";
+import { ExplainerProvider } from "@/components/explainer/launcher";
 import { MessageList } from "./message-list";
 import { ChatWelcome, type Focus } from "./welcome";
 
@@ -286,7 +287,9 @@ export function ChatApp() {
           </div>
         ) : (
           <>
-            <MessageList messages={chat.messages} olderHidden={chat.olderHidden} onRetry={(key) => void retry(key)} onRate={(key, value) => void chat.rate(key, value)} />
+            <ExplainerProvider onQuota={setQuota} isCustomer={isCustomer}>
+              <MessageList messages={chat.messages} olderHidden={chat.olderHidden} onRetry={(key) => void retry(key)} onRate={(key, value, details) => void chat.rate(key, value, details)} />
+            </ExplainerProvider>
             <div className="shrink-0 px-3 pb-[max(env(safe-area-inset-bottom),0.75rem)] pt-2 sm:px-6">
               <div className="mx-auto w-full max-w-3xl">
                 <AnimatePresence>{banner && <ErrorBanner error={banner} isCustomer={isCustomer} onDismiss={() => setBanner(null)} />}</AnimatePresence>

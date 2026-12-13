@@ -17,3 +17,10 @@ def test_build_hindi_query():
 def test_score_is_bounded():
     score = YouTubeRecommendationService._score("Quadratic Equations Class 10", "NCERT maths", "quadratic equations")
     assert 0.0 <= score <= 1.0
+
+
+def test_score_reflects_how_many_query_words_match():
+    score = YouTubeRecommendationService._score
+    assert score("Quadratic Equations Class 10", "NCERT maths", "quadratic equations") == 1.0
+    assert score("Quadratic formula explained", "", "quadratic equations") == 0.5
+    assert score("Cooking pasta at home", "", "quadratic equations") == 0.0

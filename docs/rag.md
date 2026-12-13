@@ -155,6 +155,5 @@ python -m app.cli sync-indexes                                                  
 * Tables and equations are extracted as text lines by `pypdf`; layout is not reconstructed.
 * Hindi PDFs with legacy (non-Unicode) fonts extract as garbled text; this cannot be fixed without OCR or
   font mapping.
-* Responses are generated in full, then streamed to the client in pieces (no token streaming yet).
 * No reranker and no LLM-judge faithfulness score; both should be justified by evaluation results first.
 * Token counts are estimated from characters; budgets are approximate by design.
